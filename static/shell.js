@@ -41,6 +41,29 @@
     }
   }
 
+  /* Kart merkezine dönüş.
+   *
+   * f1-dash kendi başına da açılıyor (127.0.0.1:8099 gibi); orada "/" f1'in
+   * kendi köküdür, hub değil. Bu yüzden bağlantı yalnız usage kökeninin
+   * ALTINDA, yani /f1 ile başlayan bir yolda eklenir — o tek durumda "/"
+   * kart merkezini gösterir.
+   *
+   * Dört yüzeyin dördü de bu dosyayı yüklediği için tek yerden geliyor;
+   * her HTML'e ayrı ayrı eklemek dördünün ayrışmasına açık olurdu. */
+  function hubReturn() {
+    if (!/^\/f1(\/|$)/.test(location.pathname)) return;
+    var nav = document.querySelector("header.shell nav.nav");
+    if (!nav || nav.querySelector("a[data-hub]")) return;
+    var a = document.createElement("a");
+    a.href = "/";
+    a.setAttribute("data-hub", "");
+    a.title = "Kart merkezi";
+    a.setAttribute("aria-label", "Kart merkezi");
+    a.textContent = "⌂";
+    a.style.cssText = "font-size:15px;line-height:1;padding-left:9px;padding-right:9px";
+    nav.insertBefore(a, nav.firstChild);
+  }
+
   // ---- 2. PWA: install + an honest offline badge ----
 
   /* Registers pwa.py's worker. The path is deliberately relative: the worker
@@ -541,6 +564,7 @@
 
   function boot() {
     rewriteNav();
+    hubReturn();
     netBadge();
     registerSW();
     aiPanel();
