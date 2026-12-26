@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Launchers. The system python has no fastapi, so a local venv holds the deps.
 #
+#   ./run.sh setup      -> create .venv and install dependencies (uv or venv)
 #   ./run.sh all        -> start all 4 surfaces together (add --edge for :8102)
 #   ./run.sh welcome    -> http://127.0.0.1:8103   weekend picker + session cards
 #   ./run.sh            -> http://127.0.0.1:8099   live timing capture (writer)
@@ -16,7 +17,27 @@
 #   python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 set -euo pipefail
 cd "$(dirname "$0")"
-[ -x .venv/bin/python ] || { echo "venv yok: yukarıdaki komutlarla oluştur" >&2; exit 1; }
+
+if [ "${1:-live}" = "setup" ]; then
+  if command -v uv >/dev/null 2>&1; then
+    uv venv .venv
+    uv pip install -r requirements.txt
+  else
+    python3 -m venv .venv || true
+    if [ ! -x .venv/bin/pip ]; then
+      rm -rf .venv
+      echo "Hata: python3-venv (ensurepip) bulunamadı." >&2
+      echo "Çözüm (Debian/Ubuntu): sudo apt install python3-venv" >&2
+      echo "Ya da uv kurup tekrar çalıştır: https://docs.astral.sh/uv/" >&2
+      exit 1
+    fi
+    .venv/bin/pip install -r requirements.txt
+  fi
+  echo "Hazır. Başlatmak için: ./run.sh all"
+  exit 0
+fi
+
+[ -x .venv/bin/python ] || { echo "venv yok — kurmak için: ./run.sh setup" >&2; exit 1; }
 
 case "${1:-live}" in
   all)
@@ -75,5 +96,5 @@ case "${1:-live}" in
     fi
     exec .venv/bin/python tests/smoke_real_db.py --welcome ;;
   backfill) shift; exec .venv/bin/python tools/backfill_openf1.py "$@" ;;
-  *) echo "kullanım: $0 [all [--edge]|live|archive|standings|welcome|test|backfill ...]" >&2; exit 2 ;;
+  *) echo "kullanım: $0 [setup|all [--edge]|live|archive|standings|welcome|test|backfill ...]" >&2; exit 2 ;;
 esac

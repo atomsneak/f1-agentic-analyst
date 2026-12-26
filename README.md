@@ -57,8 +57,9 @@ Requires **Python 3.10+** and the packages in `requirements.txt`. No Node, build
 ```bash
 git clone https://github.com/atomsneak/f1-agentic-analyst.git
 cd f1-agentic-analyst
-python3 -m venv .venv && . .venv/bin/activate
-pip install -r requirements.txt
+
+# One-command setup (uses uv if installed, otherwise python3 -m venv):
+./run.sh setup
 
 # Recommended: start all 4 surfaces together (add --edge for optional :8102 router)
 ./run.sh all
@@ -69,6 +70,10 @@ pip install -r requirements.txt
 ./run.sh standings  # Standings  http://127.0.0.1:8101
 ./run.sh welcome    # Weekend    http://127.0.0.1:8103
 ```
+
+> **Debian/Ubuntu note:** If `python3 -m venv` fails with `No module named ensurepip`, install `sudo apt install python3-venv` or use [`uv`](https://docs.astral.sh/uv/) (`uv venv .venv && uv pip install -r requirements.txt`).
+>
+> **Custom ports:** To run a second instance without colliding with `8099–8103`, pass `F1_WELCOME_PORT=19103 F1_PORT=19099 F1_ARCHIVE_PORT=19100 F1_STANDINGS_PORT=19101 ./run.sh all` — top navigation links rewrite automatically.
 
 Open **⚙ AI** in the Live or Archive chat header to add your provider:
 

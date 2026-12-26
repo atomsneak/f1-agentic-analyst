@@ -42,6 +42,7 @@ import hashlib
 import html as _html
 import json
 import os
+import re
 from pathlib import Path
 from typing import Any
 
@@ -91,9 +92,44 @@ def hub_config() -> tuple[str, str]:
     return url, label
 
 
+_DEFAULT_PORTS = {
+    "8103": "8103",
+    "8099": "8099",
+    "8100": "8100",
+    "8101": "8101",
+}
+
+
+def surface_ports() -> dict[str, str]:
+    """Effective ports for the four surfaces (default -> configured)."""
+    raw = {
+        "8103": os.environ.get("F1_WELCOME_PORT") or "8103",
+        "8099": os.environ.get("F1_LIVE_PORT") or os.environ.get("F1_PORT") or "8099",
+        "8100": os.environ.get("F1_ARCHIVE_PORT") or "8100",
+        "8101": os.environ.get("F1_STANDINGS_PORT") or "8101",
+    }
+    out: dict[str, str] = {}
+    for default, val in raw.items():
+        s = str(val).strip()
+        try:
+            n = int(s)
+            out[default] = str(n) if 1 <= n <= 65535 else default
+        except ValueError:
+            out[default] = default
+    return out
+
+
+def _rewrite_nav_ports(text: str, ports: dict[str, str]) -> str:
+    if ports == _DEFAULT_PORTS:
+        return text
+    pat = re.compile(r'(data-port="|http://127\.0\.0\.1:)(8103|8099|8100|8101)(["/])')
+    return pat.sub(lambda m: f"{m.group(1)}{ports[m.group(2)]}{m.group(3)}", text)
+
+
 def render_page(path: Path) -> str:
-    """Read a surface HTML page, injecting optional hub meta tags when configured."""
+    """Read a surface HTML page, applying custom ports and optional hub meta tags."""
     text = path.read_text(encoding="utf-8")
+    text = _rewrite_nav_ports(text, surface_ports())
     url, label = hub_config()
     if not url:
         return text
@@ -120,6 +156,9 @@ def _content_version(surface: str | None = None) -> str:
     hub_url, hub_label = hub_config()
     if hub_url:
         h.update(f"hub:{hub_url}|{hub_label}".encode("utf-8"))
+    ports = surface_ports()
+    if ports != _DEFAULT_PORTS:
+        h.update(("ports:" + ",".join(f"{k}={v}" for k, v in sorted(ports.items()))).encode("utf-8"))
     for rel in PRECACHE:
         if rel in _ROUTE_SERVED:
             continue

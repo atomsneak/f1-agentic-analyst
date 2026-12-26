@@ -221,5 +221,31 @@ class TestHubConfig(unittest.TestCase):
             self.assertEqual(pwa.hub_config(), ("", ""), bad)
 
 
+class TestCustomPorts(unittest.TestCase):
+    _VARS = ("F1_WELCOME_PORT", "F1_LIVE_PORT", "F1_PORT", "F1_ARCHIVE_PORT", "F1_STANDINGS_PORT")
+
+    def tearDown(self):
+        import os
+        for k in self._VARS:
+            os.environ.pop(k, None)
+
+    def test_custom_ports_rewrite_nav_and_bump_cache_version(self):
+        import os
+        for k in self._VARS:
+            os.environ.pop(k, None)
+        base_ver = pwa._content_version("welcome")
+        os.environ["F1_WELCOME_PORT"] = "19103"
+        os.environ["F1_PORT"] = "19099"
+        os.environ["F1_ARCHIVE_PORT"] = "19100"
+        os.environ["F1_STANDINGS_PORT"] = "19101"
+        rendered = pwa.render_page(HERE / "welcome.html")
+        self.assertIn('data-port="19103"', rendered)
+        self.assertIn('data-port="19099"', rendered)
+        self.assertIn('data-port="19100"', rendered)
+        self.assertIn('data-port="19101"', rendered)
+        self.assertIn('http://127.0.0.1:19099/', rendered)
+        self.assertNotEqual(pwa._content_version("welcome"), base_ver)
+
+
 if __name__ == "__main__":
     unittest.main()

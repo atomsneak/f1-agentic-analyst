@@ -57,8 +57,9 @@ Dört yüzey `data/f1dash.db` (WAL) dosyasını paylaşan bağımsız FastAPI s�
 ```bash
 git clone https://github.com/atomsneak/f1-agentic-analyst.git
 cd f1-agentic-analyst
-python3 -m venv .venv && . .venv/bin/activate
-pip install -r requirements.txt
+
+# Tek komutla kurulum (uv varsa onu, yoksa python3 -m venv kullanır):
+./run.sh setup
 
 # Önerilen: 4 yüzeyi tek komutla birlikte başlat (isteğe bağlı :8102 yönlendirici için --edge ekle)
 ./run.sh all
@@ -69,6 +70,10 @@ pip install -r requirements.txt
 ./run.sh standings  # Puan Durumu  http://127.0.0.1:8101
 ./run.sh welcome    # Hafta Sonu   http://127.0.0.1:8103
 ```
+
+> **Debian/Ubuntu notu:** `python3 -m venv` `No module named ensurepip` hatası verirse `sudo apt install python3-venv` kur ya da [`uv`](https://docs.astral.sh/uv/) kullan (`uv venv .venv && uv pip install -r requirements.txt`).
+>
+> **Özel portlar:** Mevcut `8099–8103` kurulumuyla çakışmadan ikinci bir örnek çalıştırmak için `F1_WELCOME_PORT=19103 F1_PORT=19099 F1_ARCHIVE_PORT=19100 F1_STANDINGS_PORT=19101 ./run.sh all` yaz — üst menü bağlantıları otomatik güncellenir.
 
 Canlı veya Arşiv sohbet başlığındaki **⚙ AI** düğmesinden kendi sağlayıcını gir:
 
