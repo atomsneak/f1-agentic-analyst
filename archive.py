@@ -27,7 +27,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 import uvicorn
@@ -259,7 +259,7 @@ async def get_prefs():
     return JSONResponse({"prefs": p, "summary": analysis.prefs_summary(p)})
 
 
-@app.post("/api/prefs")
+@app.post("/api/prefs", dependencies=[Depends(ai_config.require_same_origin)])
 async def set_prefs(request: Request):
     body = await request.json()
     if body.get("reset"):
@@ -293,7 +293,7 @@ async def chat_list(race: str = ""):
     return JSONResponse({"race_id": rid, "messages": store.chat_all(rid)})
 
 
-@app.post("/api/chat")
+@app.post("/api/chat", dependencies=[Depends(ai_config.require_same_origin)])
 async def chat_post(request: Request):
     """Archive chat. Shares the pipeline with the live surface (chat_request.py).
 
@@ -325,7 +325,7 @@ async def chat_post(request: Request):
 CHAT_PING_SECS = 5.0
 
 
-@app.post("/api/chat/stream")
+@app.post("/api/chat/stream", dependencies=[Depends(ai_config.require_same_origin)])
 async def chat_stream(request: Request):
     """Streamed chat for the archive surface. Same contract as the live one.
 
@@ -383,7 +383,7 @@ async def chat_stream(request: Request):
                                       "X-Accel-Buffering": "no"})
 
 
-@app.delete("/api/chat")
+@app.delete("/api/chat", dependencies=[Depends(ai_config.require_same_origin)])
 async def chat_clear(race: str = ""):
     try:
         rid = int(race)

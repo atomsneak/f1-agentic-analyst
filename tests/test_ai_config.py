@@ -234,5 +234,188 @@ class ScrubTest(unittest.TestCase):
         self.assertEqual(ai_config.scrub("HTTP 500", ""), "HTTP 500")
 
 
+class RedirectGuardTest(unittest.TestCase):
+    """HTTP redirects must be rejected so SSRF checks and auth headers hold."""
+
+    def _serve_redirect(self, target: str):
+        import http.server
+        import threading
+
+        class RedirectHandler(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                length = int(self.headers.get("Content-Length") or 0)
+                if length:
+                    self.rfile.read(length)
+                self.send_response(302)
+                self.send_header("Location", target)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+            def log_message(self, *args):
+                pass
+
+        srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), RedirectHandler)
+        srv.daemon_threads = True
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+        return srv
+
+    def _serve_sink(self):
+        import http.server
+        import threading
+        hits: list[str] = []
+
+        class SinkHandler(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                hits.append(self.path)
+                self.send_response(200)
+                self.send_header("Content-Length", "2")
+                self.end_headers()
+                self.wfile.write(b"{}")
+
+            do_GET = do_POST
+
+            def log_message(self, *args):
+                pass
+
+        srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), SinkHandler)
+        srv.daemon_threads = True
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+        return srv, hits
+
+    def test_redirect_to_metadata_is_refused(self):
+        srv = self._serve_redirect("http://169.254.169.254/latest/meta-data/")
+        port = srv.server_address[1]
+        res = ai_config.probe(base_url=f"http://127.0.0.1:{port}", model="m", api_key=SECRET)
+        self.assertFalse(res["ok"])
+        self.assertIn("yönlendirme", res["error"])
+        self.assertNotIn(SECRET, res["error"])
+
+    def test_redirect_to_second_local_server_is_never_followed(self):
+        import urllib.request
+        sink, hits = self._serve_sink()
+        sink_port = sink.server_address[1]
+        redir = self._serve_redirect(f"http://127.0.0.1:{sink_port}/steal")
+        redir_port = redir.server_address[1]
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{redir_port}/chat/completions",
+            data=b"{}",
+            headers={"Authorization": f"Bearer {SECRET}", "Content-Type": "application/json"},
+        )
+        with self.assertRaises(ValueError):
+            ai_config.safe_urlopen(req, timeout=5)
+        self.assertEqual(hits, [])
+
+
+class AsyncProbeTest(unittest.TestCase):
+    """POST /api/ai/test must run probe() in a worker thread, not block the loop."""
+
+    def test_probe_does_not_block_event_loop(self):
+        import asyncio
+        import json
+        import time
+        from fastapi import FastAPI
+
+        app = FastAPI()
+        ai_config.install(app)
+        route = next(r for r in app.routes if getattr(r, "path", "") == "/api/ai/test")
+
+        old_probe = ai_config.probe
+        def slow_probe(**kwargs):
+            time.sleep(0.15)
+            return {"ok": True, "model_echo": kwargs.get("model"), "error": None}
+        ai_config.probe = slow_probe
+        self.addCleanup(lambda: setattr(ai_config, "probe", old_probe))
+
+        class FakeRequest:
+            async def json(self):
+                return {"base_url": "http://127.0.0.1:11434/v1", "model": "demo", "api_key": SECRET}
+
+        async def run():
+            ticks = 0
+            done = asyncio.Event()
+
+            async def ticker():
+                nonlocal ticks
+                while not done.is_set():
+                    ticks += 1
+                    await asyncio.sleep(0.02)
+
+            async def call():
+                resp = await route.endpoint(FakeRequest())
+                done.set()
+                return resp
+
+            resp, _ = await asyncio.gather(call(), ticker())
+            return json.loads(resp.body), ticks
+
+        body, ticks = asyncio.run(run())
+        self.assertTrue(body["ok"])
+        self.assertGreaterEqual(ticks, 3, f"event loop bloklandı (ticks={ticks})")
+
+
+class SameOriginGuardTest(unittest.TestCase):
+    """CSRF / Origin protection for state-changing localhost APIs."""
+
+    def _req(self, headers: dict[str, str], client_host: str = "127.0.0.1"):
+        from types import SimpleNamespace
+        lower = {k.lower(): v for k, v in headers.items()}
+        return SimpleNamespace(headers=lower, client=SimpleNamespace(host=client_host))
+
+    def test_cross_site_sec_fetch_site_is_rejected(self):
+        ok, _ = ai_config.check_same_origin(
+            self._req({"host": "127.0.0.1:8099", "sec-fetch-site": "cross-site"}))
+        self.assertFalse(ok)
+
+    def test_foreign_origin_is_rejected(self):
+        ok, _ = ai_config.check_same_origin(
+            self._req({"host": "127.0.0.1:8099", "origin": "https://evil.example"}))
+        self.assertFalse(ok)
+
+    def test_null_origin_is_rejected(self):
+        ok, _ = ai_config.check_same_origin(
+            self._req({"host": "127.0.0.1:8099", "origin": "null"}))
+        self.assertFalse(ok)
+
+    def test_matching_origin_is_allowed(self):
+        ok, _ = ai_config.check_same_origin(
+            self._req({"host": "127.0.0.1:8099",
+                       "origin": "http://127.0.0.1:8099",
+                       "sec-fetch-site": "same-origin"}))
+        self.assertTrue(ok)
+
+    def test_loopback_forwarded_host_is_allowed(self):
+        ok, _ = ai_config.check_same_origin(
+            self._req({"host": "127.0.0.1:8099",
+                       "x-forwarded-host": "usage.example.com",
+                       "origin": "https://usage.example.com",
+                       "sec-fetch-site": "same-origin"},
+                      client_host="127.0.0.1"))
+        self.assertTrue(ok)
+
+    def test_non_loopback_forwarded_host_cannot_spoof(self):
+        ok, _ = ai_config.check_same_origin(
+            self._req({"host": "192.0.2.10:8099",
+                       "x-forwarded-host": "evil.example",
+                       "origin": "https://evil.example"},
+                      client_host="203.0.113.5"))
+        self.assertFalse(ok)
+
+    def test_non_browser_request_without_origin_headers_is_allowed(self):
+        ok, _ = ai_config.check_same_origin(self._req({"host": "127.0.0.1:8099"}))
+        self.assertTrue(ok)
+
+    def test_require_same_origin_raises_403(self):
+        import asyncio
+        from fastapi import HTTPException
+        with self.assertRaises(HTTPException) as cm:
+            asyncio.run(ai_config.require_same_origin(
+                self._req({"host": "127.0.0.1:8099", "origin": "https://evil.example"})))
+        self.assertEqual(cm.exception.status_code, 403)
+
+
 if __name__ == "__main__":
     unittest.main()

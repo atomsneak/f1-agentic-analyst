@@ -38,6 +38,7 @@ else would need a second code path that has never been tested.
 """
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import ipaddress
 import json
@@ -48,7 +49,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 import store
@@ -169,6 +170,91 @@ def _check_host(host: str) -> None:
     if ip.is_private and not _allow_private():
         raise ValueError("özel ağ adresi reddedildi (yerel model için "
                          f"{_ALLOW_PRIVATE_ENV}=1 ayarlayın)")
+
+
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Refuse all HTTP 3xx redirects so neither SSRF checks nor auth headers leak."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        try:
+            fp.close()
+        except Exception:
+            pass
+        raise ValueError(f"HTTP {code} yönlendirmesi güvenlik nedeniyle reddedildi")
+
+
+_NO_REDIRECT_OPENER = urllib.request.build_opener(_NoRedirectHandler)
+
+
+def safe_urlopen(req, *, timeout: float):
+    """Validate target URL with check_base_url() and forbid HTTP redirects."""
+    url = req.full_url if isinstance(req, urllib.request.Request) else str(req)
+    check_base_url(url)
+    return _NO_REDIRECT_OPENER.open(req, timeout=timeout)
+
+
+_LOOPBACK_CLIENTS = {"127.0.0.1", "::1", "testclient"}
+
+
+def _allowed_hosts(request: Request) -> set[str]:
+    """Hostnames/ports accepted in Origin/Referer for this request."""
+    hosts: set[str] = set()
+    host = (request.headers.get("host") or "").strip().lower()
+    if host:
+        hosts.add(host)
+    client_host = request.client.host if request.client else ""
+    if client_host in _LOOPBACK_CLIENTS:
+        fwd = (request.headers.get("x-forwarded-host") or "").split(",")[0].strip().lower()
+        if fwd:
+            hosts.add(fwd)
+    extra = (os.environ.get("F1_ALLOWED_ORIGINS") or "").strip()
+    if extra:
+        for item in extra.split(","):
+            raw = item.strip().lower()
+            if not raw:
+                continue
+            if "://" in raw:
+                netloc = (urllib.parse.urlsplit(raw).netloc or "").strip().lower()
+                if netloc:
+                    hosts.add(netloc)
+            else:
+                hosts.add(raw)
+    return hosts
+
+
+def _header_origin_allowed(raw: str, allowed: set[str]) -> bool:
+    if not raw or raw.strip().lower() == "null":
+        return False
+    parsed = urllib.parse.urlsplit(raw.strip())
+    if parsed.scheme not in ("http", "https"):
+        return False
+    return bool(parsed.netloc and parsed.netloc.lower() in allowed)
+
+
+def check_same_origin(request: Request) -> tuple[bool, str]:
+    """Validate Sec-Fetch-Site / Origin / Referer against this request's origin."""
+    sfs = (request.headers.get("sec-fetch-site") or "").strip().lower()
+    if sfs and sfs not in ("same-origin", "none"):
+        return False, "cross-site istek reddedildi"
+    origin = (request.headers.get("origin") or "").strip()
+    if origin:
+        if origin.lower() == "null":
+            return False, "Origin: null reddedildi"
+        if not _header_origin_allowed(origin, _allowed_hosts(request)):
+            return False, "Origin başlığı izin verilen kaynakla eşleşmiyor"
+        return True, ""
+    if not sfs:
+        referer = (request.headers.get("referer") or "").strip()
+        if referer and not _header_origin_allowed(referer, _allowed_hosts(request)):
+            return False, "Referer başlığı izin verilen kaynakla eşleşmiyor"
+    return True, ""
+
+
+async def require_same_origin(request: Request) -> None:
+    """FastAPI dependency blocking cross-site browser requests to state-changing APIs."""
+    ok, reason = check_same_origin(request)
+    if not ok:
+        raise HTTPException(status_code=403, detail=reason)
 
 
 def scrub(text: str, key: str | None) -> str:
@@ -387,7 +473,7 @@ def probe(*, base_url: str, model: str, api_key: str | None = None,
     req = urllib.request.Request(url, data=body, headers={
         "Authorization": f"Bearer {key}", "Content-Type": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with safe_urlopen(req, timeout=timeout) as r:
             raw = r.read().decode("utf-8", "replace")
         d = json.loads(raw)
         ok = bool((d.get("choices") or []))
@@ -435,7 +521,7 @@ def install(app: FastAPI) -> None:
     async def api_ai():
         return JSONResponse(public_state())
 
-    @app.post("/api/ai")
+    @app.post("/api/ai", dependencies=[Depends(require_same_origin)])
     async def api_ai_save(request: Request):
         body = await request.json()
         try:
@@ -450,7 +536,7 @@ def install(app: FastAPI) -> None:
             return JSONResponse({"ok": False, "reason": str(e)}, status_code=400)
         return JSONResponse({"ok": True, "saved": saved, "state": public_state()})
 
-    @app.post("/api/ai/default")
+    @app.post("/api/ai/default", dependencies=[Depends(require_same_origin)])
     async def api_ai_default(request: Request):
         body = await request.json()
         try:
@@ -461,16 +547,19 @@ def install(app: FastAPI) -> None:
             return JSONResponse({"ok": False, "reason": "profil bulunamadı"}, status_code=404)
         return JSONResponse({"ok": True, "state": public_state()})
 
-    @app.delete("/api/ai")
+    @app.delete("/api/ai", dependencies=[Depends(require_same_origin)])
     async def api_ai_delete(pid: int):
         if not delete_profile(int(pid)):
             return JSONResponse({"ok": False, "reason": "profil bulunamadı"}, status_code=404)
         return JSONResponse({"ok": True, "state": public_state()})
 
-    @app.post("/api/ai/test")
+    @app.post("/api/ai/test", dependencies=[Depends(require_same_origin)])
     async def api_ai_test(request: Request):
         body = await request.json()
-        return JSONResponse(probe(
+        res = await asyncio.to_thread(
+            probe,
             base_url=body.get("base_url") or DEFAULT_BASE,
             model=body.get("model") or "",
-            api_key=body.get("api_key") or None))
+            api_key=body.get("api_key") or None,
+        )
+        return JSONResponse(res)

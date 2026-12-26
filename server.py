@@ -12,7 +12,7 @@ from typing import Any
 import statistics as stats
 
 import websockets
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 import uvicorn
@@ -1193,7 +1193,7 @@ async def api_prefs():
     return JSONResponse({"prefs": p, "summary": analysis.prefs_summary(p)})
 
 
-@app.post("/api/prefs")
+@app.post("/api/prefs", dependencies=[Depends(ai_config.require_same_origin)])
 async def api_prefs_set(request: Request):
     """Set one preference, or wipe them all. Learning also happens in /api/chat."""
     body = await request.json()
@@ -1236,7 +1236,7 @@ async def api_chat_list(race: str = "live"):
     return JSONResponse({"race_id": rid, "messages": msgs})
 
 
-@app.post("/api/chat/import")
+@app.post("/api/chat/import", dependencies=[Depends(ai_config.require_same_origin)])
 async def api_chat_import(request: Request):
     """One-shot migration of a browser-local transcript into the archive."""
     body = await request.json()
@@ -1262,7 +1262,7 @@ async def api_chat_import(request: Request):
     return JSONResponse({"ok": True, "imported": added})
 
 
-@app.post("/api/chat")
+@app.post("/api/chat", dependencies=[Depends(ai_config.require_same_origin)])
 async def api_chat(request: Request):
     """Live chat. The body of the pipeline lives in chat_request.py.
 
@@ -1302,7 +1302,7 @@ async def api_chat(request: Request):
 CHAT_PING_SECS = 5.0
 
 
-@app.post("/api/chat/stream")
+@app.post("/api/chat/stream", dependencies=[Depends(ai_config.require_same_origin)])
 async def api_chat_stream(request: Request):
     """Stream a chat answer as Server-Sent Events.
 
@@ -1380,7 +1380,7 @@ async def api_chat_stream(request: Request):
                                       "X-Accel-Buffering": "no"})
 
 
-@app.delete("/api/chat")
+@app.delete("/api/chat", dependencies=[Depends(ai_config.require_same_origin)])
 async def api_chat_clear(race: str = "live"):
     rid = _rid_for(race)
     if not rid:

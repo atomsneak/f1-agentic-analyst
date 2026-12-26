@@ -1588,7 +1588,8 @@ async def _stream_once(base: str, key: str, model: str, msgs: list, level: str,
 
     def pump() -> None:
         try:
-            with urllib.request.urlopen(req, timeout=THINK_TIMEOUT) as r:
+            import ai_config as _ac
+            with _ac.safe_urlopen(req, timeout=THINK_TIMEOUT) as r:
                 for raw in r:
                     line = raw.decode("utf-8", "replace").strip()
                     if not line or line.startswith(":"):
@@ -1705,7 +1706,7 @@ async def llm_chat(history, question, reasoning=None, snap=None, archived=False,
             # empty-answer rescue may make a second call, so the socket timeout
             # has to cover both. A tight 120 s cut off real answers mid-thought
             # (measured).
-            with urllib.request.urlopen(req, timeout=THINK_TIMEOUT) as r:
+            with ai_config.safe_urlopen(req, timeout=THINK_TIMEOUT) as r:
                 return json.loads(r.read().decode("utf-8", "replace"))
 
         # urlopen is synchronous. Called directly from an async handler it blocks
