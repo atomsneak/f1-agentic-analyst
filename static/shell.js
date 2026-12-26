@@ -123,8 +123,22 @@
     var btn = document.getElementById("aibtn");
     if (!dlg || !btn) return;
 
+    var PRESETS = [
+      { label: "OpenAI", base: "https://api.openai.com/v1", model: "gpt-4o-mini", local: false },
+      { label: "OpenRouter", base: "https://openrouter.ai/api/v1", model: "anthropic/claude-sonnet-4", local: false },
+      { label: "Gemini", base: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-2.5-flash", local: false },
+      { label: "DeepSeek", base: "https://api.deepseek.com/v1", model: "deepseek-chat", local: false },
+      { label: "Groq", base: "https://api.groq.com/openai/v1", model: "llama-3.3-70b-versatile", local: false },
+      { label: "Ollama", base: "http://127.0.0.1:11434/v1", model: "llama3.1:8b", local: true },
+      { label: "LM Studio", base: "http://127.0.0.1:1234/v1", model: "local-model", local: true },
+    ];
+
     var el = function (id) { return document.getElementById(id); };
     var state = { profiles: [], current: null };
+
+    function isLoopbackUrl(u) {
+      return /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(String(u || "").trim());
+    }
 
     function show(msg, kind) {
       var st = el("aistatus");
@@ -133,41 +147,144 @@
       st.className = "aistatus" + (kind ? " " + kind : "");
     }
 
+    function setBusy(busy) {
+      var save = el("aisave"), test = el("aitest"), del = el("aidel");
+      if (save) save.disabled = !!busy;
+      if (test) test.disabled = !!busy;
+      if (del) del.disabled = !!busy || !(state.current && state.current.id);
+    }
+
+    function resetKeyVis() {
+      var keyEl = el("aikey"), vis = el("aikeyvis");
+      if (keyEl) keyEl.type = "password";
+      if (vis) { vis.textContent = "Göster"; vis.setAttribute("aria-pressed", "false"); }
+    }
+
+    function syncPresetActive() {
+      var box = el("aipresets");
+      if (!box) return;
+      var cur = (el("aibase").value || "").trim().replace(/\/+$/, "").toLowerCase();
+      Array.prototype.forEach.call(box.querySelectorAll(".aipreset"), function (b) {
+        var base = (b.getAttribute("data-base") || "").replace(/\/+$/, "").toLowerCase();
+        b.classList.toggle("on", !!cur && cur === base);
+      });
+    }
+
+    function syncKeyUi() {
+      var keyEl = el("aikey"), note = el("ainote");
+      var local = isLoopbackUrl(el("aibase").value);
+      if (local) {
+        if (keyEl) keyEl.placeholder = "isteğe bağlı (yerel sunucu)";
+        if (note) note.textContent = "Yerel sunucu (loopback): API anahtarı isteğe bağlıdır. Anahtar sunucuda saklanır (0600).";
+      } else {
+        if (keyEl) {
+          keyEl.placeholder = (state.current && state.current.has_key)
+            ? "boş bırak = kayıtlı anahtar korunur"
+            : "sk-...";
+        }
+        if (note) note.textContent = "Anahtar sunucuda saklanır (0600) ve tarayıcıya geri gönderilmez.";
+      }
+      syncPresetActive();
+    }
+
+    function syncButton(st) {
+      var a = (st && st.active) || {};
+      var empty = !a.source;
+      btn.setAttribute("data-empty", empty ? "true" : "false");
+      btn.title = empty
+        ? "AI sağlayıcı tanımlı değil — tıklayıp ekle"
+        : "Aktif AI: " + (a.label || a.model) + " · " + a.model;
+    }
+
     function fill(p) {
       state.current = p || null;
       el("ailabel").value = (p && p.label) || "";
       el("aibase").value = (p && p.base_url) || "";
       el("aimodel").value = (p && p.model) || "";
       el("aikey").value = "";                       // never prefilled, never echoed
+      resetKeyVis();
+      var mode = el("aimode");
+      if (mode) mode.textContent = (p && p.id) ? "Düzenleniyor" : "Yeni profil";
       el("aidel").disabled = !(p && p.id);
+      syncKeyUi();
+    }
+
+    function renderPresets() {
+      var box = el("aipresets");
+      if (!box) return;
+      box.innerHTML = PRESETS.map(function (pr, i) {
+        return '<button type="button" class="aipreset" data-idx="' + i + '" data-base="' + F1.esc(pr.base) + '">'
+          + F1.esc(pr.label) + "</button>";
+      }).join("");
+      Array.prototype.forEach.call(box.querySelectorAll(".aipreset"), function (b) {
+        b.onclick = function () {
+          var pr = PRESETS[Number(b.getAttribute("data-idx"))];
+          if (!pr) return;
+          var curBase = (el("aibase").value || "").trim().replace(/\/+$/, "").toLowerCase();
+          if (state.current && state.current.id && curBase !== pr.base.toLowerCase()) {
+            fill(null);
+          }
+          el("aibase").value = pr.base;
+          if (!el("ailabel").value.trim()) el("ailabel").value = pr.label;
+          if (!el("aimodel").value.trim()) el("aimodel").value = pr.model;
+          syncKeyUi();
+          show(pr.label + " seçildi — " + (pr.local ? "anahtar isteğe bağlı, test edip kaydet." : "API anahtarını gir, test edip kaydet."), "");
+          if (pr.local) el("aimodel").focus(); else el("aikey").focus();
+        };
+      });
     }
 
     function render(st) {
       state.profiles = (st && st.profiles) || [];
+      syncButton(st);
       var a = (st && st.active) || {};
       var hint = el("aihint");
       if (hint) {
+        var keyBit = a.key_hint && a.key_hint !== "—"
+          ? " · anahtar " + a.key_hint
+          : (a.key_optional && !a.has_key ? " · yerel · anahtarsız" : "");
         hint.textContent = a.source === "profile"
-          ? "Şu an: " + (a.label || a.model) + " · " + a.model
-            + (a.key_hint ? " · anahtar " + a.key_hint : "")
+          ? "Aktif: " + (a.label || a.model) + " · " + a.model + keyBit
           : a.source === "env"
-            ? "Şu an: " + a.model + " (anahtar F1_AI_KEY ortam değişkeninde)"
-            : "Henüz sağlayıcı yok — aşağıdan ekle, yoksa asistan cevap veremez.";
+            ? "Aktif: " + a.model + (a.key_optional && !a.has_key ? " (yerel ortam değişkeni)" : " (anahtar F1_AI_KEY ortam değişkeninde)")
+            : "Henüz sağlayıcı yok — üstten bir preset seç veya kendi adresini gir.";
       }
+      var listHead = el("ailisthead");
+      if (listHead) listHead.hidden = !state.profiles.length;
       var list = el("ailist");
       if (list) {
         list.innerHTML = state.profiles.map(function (p) {
-          var cur = p.is_default ? ' aria-current="true"' : "";
-          var tag = p.has_key ? p.key_hint : "anahtarsız";
-          return '<li data-id="' + p.id + '"' + cur + ' title="Bu profili düzenle">'
-            + '<span class="nm">' + F1.esc(p.label || p.model) + "</span>"
-            + '<span class="tag">' + F1.esc(p.model) + " · " + F1.esc(tag) + "</span></li>";
+          var cur = (state.current && state.current.id === p.id) || (!state.current && p.is_default)
+            ? ' aria-current="true"' : "";
+          var tag = p.has_key ? p.key_hint : (p.is_loopback ? "yerel · anahtarsız" : "anahtarsız");
+          var tail = p.is_default
+            ? '<span class="aibadge">Aktif</span>'
+            : '<button type="button" class="aiuse" data-use="' + p.id + '">Kullan</button>';
+          return '<li data-id="' + p.id + '"' + cur + ' title="Düzenlemek için tıkla">'
+            + '<span class="aimeta"><span class="nm">' + F1.esc(p.label || p.model) + "</span>"
+            + '<span class="tag">' + F1.esc(p.model) + " · " + F1.esc(tag) + "</span></span>"
+            + tail + "</li>";
         }).join("");
         Array.prototype.forEach.call(list.querySelectorAll("li"), function (li) {
-          li.onclick = function () {
+          li.onclick = function (ev) {
+            if (ev && ev.target && ev.target.closest && ev.target.closest(".aiuse")) return;
             var id = Number(li.getAttribute("data-id"));
             var p = state.profiles.filter(function (x) { return x.id === id; })[0];
-            if (p) { fill(p); show("Düzenleniyor: " + (p.label || p.model), ""); }
+            if (p) { fill(p); render(st); show("Düzenleniyor: " + (p.label || p.model), ""); }
+          };
+        });
+        Array.prototype.forEach.call(list.querySelectorAll(".aiuse"), function (ub) {
+          ub.onclick = function (ev) {
+            ev.stopPropagation();
+            var id = Number(ub.getAttribute("data-use"));
+            show("Aktif profil değiştiriliyor…", "");
+            F1.fetchJSON("api/ai/default", {
+              method: "POST", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ id: id }),
+            }).then(function (r) {
+              if (r && r.ok) { render(r.state); show("Aktif sağlayıcı güncellendi.", "ok"); }
+              else show("Değiştirilemedi.", "bad");
+            }).catch(function (e) { show("Hata: " + (e.message || e), "bad"); });
           };
         });
       }
@@ -175,13 +292,38 @@
 
     function load() {
       return F1.fetchJSON("api/ai").then(function (st) {
-        render(st);
-        var d = (state.profiles.filter(function (p) { return p.is_default; })[0]
-                 || state.profiles[0] || null);
+        var d = ((st && st.profiles) || []).filter(function (p) { return p.is_default; })[0]
+          || ((st && st.profiles) || [])[0] || null;
         fill(d);
+        render(st);
       }).catch(function (e) {
         show("Ayarlar okunamadı: " + (e.message || e), "bad");
       });
+    }
+
+    renderPresets();
+    el("aibase").addEventListener("input", syncKeyUi);
+    dlg.addEventListener("close", resetKeyVis);
+
+    var visBtn = el("aikeyvis");
+    if (visBtn) {
+      visBtn.onclick = function () {
+        var keyEl = el("aikey");
+        var showPw = keyEl.type === "password";
+        keyEl.type = showPw ? "text" : "password";
+        visBtn.textContent = showPw ? "Gizle" : "Göster";
+        visBtn.setAttribute("aria-pressed", showPw ? "true" : "false");
+      };
+    }
+
+    var newBtn = el("ainew");
+    if (newBtn) {
+      newBtn.onclick = function () {
+        fill(null);
+        render({ profiles: state.profiles, active: null });
+        show("Yeni sağlayıcı ekle — üstten hazır seç veya bilgilerini gir.", "");
+        el("ailabel").focus();
+      };
     }
 
     btn.onclick = function () {
@@ -191,18 +333,23 @@
     };
 
     el("aitest").onclick = function () {
+      var base = el("aibase").value.trim(), model = el("aimodel").value.trim();
+      if (!base) { show("Base URL zorunlu.", "bad"); return; }
+      if (!model) { show("Model adı zorunlu.", "bad"); return; }
+      setBusy(true);
       show("Test ediliyor…", "");
       F1.fetchJSON("api/ai/test", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          base_url: el("aibase").value.trim(),
-          model: el("aimodel").value.trim(),
+          base_url: base,
+          model: model,
           api_key: el("aikey").value.trim() || null,
         }),
       }).then(function (r) {
         if (r && r.ok) show("Bağlantı çalışıyor." + (r.model_echo ? " (" + r.model_echo + ")" : ""), "ok");
         else show("Bağlantı başarısız: " + ((r && r.error) || "bilinmeyen hata"), "bad");
-      }).catch(function (e) { show("Test hatası: " + (e.message || e), "bad"); });
+      }).catch(function (e) { show("Test hatası: " + (e.message || e), "bad"); })
+        .then(function () { setBusy(false); });
     };
 
     el("aisave").onclick = function () {
@@ -216,25 +363,37 @@
       };
       if (!body.model) { show("Model adı zorunlu.", "bad"); return; }
       if (!body.base_url) { show("Base URL zorunlu (ör. https://api.openai.com/v1).", "bad"); return; }
+      setBusy(true);
       show("Kaydediliyor…", "");
       F1.fetchJSON("api/ai", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       }).then(function (r) {
-        if (r && r.ok) { render(r.state); show("Kaydedildi. Sonraki sorular bu sağlayıcıyı kullanır.", "ok"); }
-        else show("Kaydedilemedi: " + ((r && r.reason) || "?"), "bad");
-      }).catch(function (e) { show("Kaydetme hatası: " + (e.message || e), "bad"); });
+        if (r && r.ok) {
+          fill(r.saved || null);
+          render(r.state);
+          show("Kaydedildi. Sonraki sorular bu sağlayıcıyı kullanır.", "ok");
+        } else show("Kaydedilemedi: " + ((r && r.reason) || "?"), "bad");
+      }).catch(function (e) { show("Kaydetme hatası: " + (e.message || e), "bad"); })
+        .then(function () { setBusy(false); });
     };
 
     el("aidel").onclick = function () {
       var p = state.current;
       if (!p || !p.id) { show("Silinecek profil yok.", "bad"); return; }
+      setBusy(true);
       show("Siliniyor…", "");
       F1.fetchJSON("api/ai?pid=" + p.id, { method: "DELETE" }).then(function (r) {
-        if (r && r.ok) { render(r.state); fill(null); show("Silindi.", "ok"); }
+        if (r && r.ok) { fill(null); render(r.state); show("Silindi.", "ok"); }
         else show("Silinemedi.", "bad");
-      }).catch(function (e) { show("Silme hatası: " + (e.message || e), "bad"); });
+      }).catch(function (e) { show("Silme hatası: " + (e.message || e), "bad"); })
+        .then(function () { setBusy(false); });
     };
+
+    // Quiet initial check so the header button flags unconfigured installs.
+    if (window.fetch) {
+      F1.fetchJSON("api/ai").then(syncButton).catch(function () {});
+    }
   }
 
 

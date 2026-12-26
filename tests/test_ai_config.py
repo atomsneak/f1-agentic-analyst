@@ -417,5 +417,58 @@ class SameOriginGuardTest(unittest.TestCase):
         self.assertEqual(cm.exception.status_code, 403)
 
 
+class KeylessLoopbackTest(_TempDB):
+    """Local Ollama/llama.cpp/LM Studio endpoints do not require an API key."""
+
+    def test_is_loopback_url(self):
+        for url in ("http://127.0.0.1:11434/v1", "http://localhost:1234/v1", "http://[::1]:8080/v1"):
+            self.assertTrue(ai_config.is_loopback_url(url), url)
+        for url in ("https://api.openai.com/v1", "http://192.168.1.5:11434/v1", ""):
+            self.assertFalse(ai_config.is_loopback_url(url), url)
+
+    def test_keyless_loopback_profile_resolves(self):
+        ai_config.save_profile(label="Ollama", base_url="http://127.0.0.1:11434/v1",
+                               model="llama3.1:8b", api_key=None)
+        r = ai_config.resolve()
+        self.assertEqual(r["source"], "profile")
+        self.assertTrue(r["key_optional"])
+        self.assertEqual(r["api_key"], "")
+        pub = ai_config.public_state()
+        self.assertTrue(pub["active"]["key_optional"])
+        self.assertTrue(pub["profiles"][0]["is_loopback"])
+
+    def test_probe_loopback_without_key_omits_authorization_header(self):
+        import http.server
+        import json
+        import threading
+        seen_auth: list[str | None] = []
+
+        class OkHandler(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                length = int(self.headers.get("Content-Length") or 0)
+                if length:
+                    self.rfile.read(length)
+                seen_auth.append(self.headers.get("Authorization"))
+                payload = json.dumps({"model": "llama3.1:8b", "choices": [{"message": {"content": "ok"}}]}).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+
+            def log_message(self, *args):
+                pass
+
+        srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), OkHandler)
+        srv.daemon_threads = True
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+        port = srv.server_address[1]
+        res = ai_config.probe(base_url=f"http://127.0.0.1:{port}/v1", model="llama3.1:8b", api_key=None)
+        self.assertTrue(res["ok"])
+        self.assertEqual(seen_auth, [None])
+
+
 if __name__ == "__main__":
     unittest.main()

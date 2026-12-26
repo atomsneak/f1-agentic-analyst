@@ -295,14 +295,32 @@ def _hint(key: str) -> str:
     return "sha:" + hashlib.sha256(k.encode("utf-8")).hexdigest()[:6]
 
 
+def is_loopback_url(url: str) -> bool:
+    """True when URL targets localhost / loopback (Ollama, llama.cpp, LM Studio)."""
+    raw = (url or "").strip()
+    if not raw:
+        return False
+    host = (urllib.parse.urlsplit(raw).hostname or "").strip().lower().rstrip(".")
+    if not host:
+        return False
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
 def _row_public(row: dict) -> dict:
     """A profile as the browser may see it: never the key itself."""
+    base = row.get("base_url") or ""
     return {
         "id": int(row["id"]),
         "label": row.get("label") or "",
-        "base_url": row.get("base_url") or "",
+        "base_url": base,
         "model": row.get("model") or "",
         "has_key": bool(row.get("api_key")),
+        "is_loopback": is_loopback_url(base),
         "key_hint": _hint(row.get("api_key") or "") if row.get("api_key") else "",
         "is_default": bool(row.get("is_default")),
         "updated_at": row.get("updated_at") or "",
@@ -337,22 +355,43 @@ def resolve() -> dict:
     honest about whether the user picked this or inherited it.
     """
     row = _default_row()
-    if row and (row.get("api_key") or "").strip():
-        return {"base_url": (row.get("base_url") or "").rstrip("/"),
-                "model": row.get("model") or "",
-                "api_key": row["api_key"].strip(),
-                "label": row.get("label") or "",
-                "profile_id": int(row["id"]),
-                "source": "profile"}
+    if row:
+        base = (row.get("base_url") or "").rstrip("/")
+        model = (row.get("model") or "").strip()
+        key_val = (row.get("api_key") or "").strip()
+        loopback = is_loopback_url(base)
+        if key_val:
+            return {"base_url": base,
+                    "model": model,
+                    "api_key": key_val,
+                    "label": row.get("label") or "",
+                    "profile_id": int(row["id"]),
+                    "source": "profile",
+                    "key_optional": loopback}
+        if loopback and model:
+            return {"base_url": base,
+                    "model": model,
+                    "api_key": "",
+                    "label": row.get("label") or model,
+                    "profile_id": int(row["id"]),
+                    "source": "profile",
+                    "key_optional": True}
     key = _env_key()
     if key:
         return {"base_url": DEFAULT_BASE.rstrip("/"), "model": DEFAULT_MODEL,
                 "api_key": key, "label": "ortam değişkeni",
-                "profile_id": None, "source": "env"}
+                "profile_id": None, "source": "env",
+                "key_optional": is_loopback_url(DEFAULT_BASE)}
+    if DEFAULT_BASE and DEFAULT_MODEL and is_loopback_url(DEFAULT_BASE):
+        return {"base_url": DEFAULT_BASE.rstrip("/"), "model": DEFAULT_MODEL,
+                "api_key": "", "label": "ortam değişkeni (yerel)",
+                "profile_id": None, "source": "env",
+                "key_optional": True}
     # No provider, on purpose: the user must pick one. `source: None` is what the
     # UI keys off to show the setup prompt instead of a broken answer.
     return {"base_url": "", "model": "", "api_key": None,
-            "label": "tanımsız", "profile_id": None, "source": None}
+            "label": "tanımsız", "profile_id": None, "source": None,
+            "key_optional": False}
 
 
 def save_profile(*, profile_id: int | None = None, label: str, base_url: str,
@@ -437,10 +476,11 @@ def _tighten_db_perms() -> None:
     Best effort -- the files may be on a filesystem that ignores modes, and the
     archive must keep working either way. Never raises.
     """
-    for path, mode in ((store.DB_PATH, _DB_CHMOD),
-                       (store.DB_PATH + "-wal", _DB_CHMOD),
-                       (store.DB_PATH + "-shm", _DB_CHMOD),
-                       (os.path.dirname(store.DB_PATH) or ".", 0o700)):
+    db_path = str(store.DB_PATH)
+    for path, mode in ((db_path, _DB_CHMOD),
+                       (db_path + "-wal", _DB_CHMOD),
+                       (db_path + "-shm", _DB_CHMOD),
+                       (os.path.dirname(db_path) or ".", 0o700)):
         try:
             os.chmod(path, mode)
         except OSError:
@@ -456,22 +496,25 @@ def probe(*, base_url: str, model: str, api_key: str | None = None,
     completion is the cheapest call every OpenAI-compatible endpoint supports.
     """
     key = (api_key or "").strip()
-    if not key:
-        resolved = resolve()
-        key = resolved.get("api_key") or ""
-    if not key:
-        return {"ok": False, "error": "API anahtarı yok"}
     try:
         safe_base = check_base_url(base_url)
     except ValueError as e:
         return {"ok": False, "error": str(e)}
+    loopback = is_loopback_url(safe_base)
+    if not key and not loopback:
+        resolved = resolve()
+        key = resolved.get("api_key") or ""
+    if not key and not loopback:
+        return {"ok": False, "error": "API anahtarı yok"}
     if not (model or "").strip():
         return {"ok": False, "error": "model zorunlu"}
     url = safe_base + "/chat/completions"
     body = json.dumps({"model": model, "messages": [{"role": "user", "content": "ping"}],
                        "max_tokens": 1, "stream": False}).encode()
-    req = urllib.request.Request(url, data=body, headers={
-        "Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+    headers = {"Content-Type": "application/json"}
+    if key:
+        headers["Authorization"] = f"Bearer {key}"
+    req = urllib.request.Request(url, data=body, headers=headers)
     try:
         with safe_urlopen(req, timeout=timeout) as r:
             raw = r.read().decode("utf-8", "replace")
@@ -502,7 +545,9 @@ def public_state() -> dict:
         "active": {
             "label": r["label"], "base_url": r["base_url"], "model": r["model"],
             "source": r["source"], "profile_id": r["profile_id"],
-            "has_key": bool(r["api_key"]), "key_hint": _hint(r["api_key"] or ""),
+            "has_key": bool(r["api_key"]),
+            "key_optional": bool(r.get("key_optional")),
+            "key_hint": _hint(r["api_key"] or ""),
         },
         "env_default": {"base_url": DEFAULT_BASE, "model": DEFAULT_MODEL,
                         "key_present": bool(_env_key())},

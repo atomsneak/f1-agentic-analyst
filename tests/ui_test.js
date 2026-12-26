@@ -784,6 +784,19 @@ async function aiPanelTests() {
     if (/"api_key"\s*:/.test(fn)) throw new Error("public çıktıda api_key var");
     if (!/has_key/.test(fn)) throw new Error("has_key yok");
   });
+
+  await t("preset, +Yeni, göster/gizle ve kapatma düğmeleri her iki yüzeyde var", () => {
+    for (const [name, html] of [["index.html", live], ["archive.html", arch]]) {
+      for (const id of ["ainew", "aipresets", "aikeyvis", "aiclose", "aimode", "ailisthead"]) {
+        if (!new RegExp('id="' + id + '"').test(html)) throw new Error(name + ": #" + id + " yok");
+      }
+      if (/#aidlg\s*\{/.test(html)) throw new Error(name + ": #aidlg CSS hâlâ sayfada tekrarlanıyor");
+    }
+    const css = read("static/theme.css");
+    if (!/#aidlg\s*\{/.test(css)) throw new Error("static/theme.css içinde #aidlg CSS yok");
+    if (!/api\/ai\/default/.test(shell)) throw new Error("tek tık profil geçişi (api/ai/default) yok");
+    if (!/Ollama/.test(shell) || !/OpenRouter/.test(shell)) throw new Error("hazır preset'ler yok");
+  });
 }
 
 async function chatParity() {

@@ -43,7 +43,7 @@ Dört yüzey `data/f1dash.db` (WAL) dosyasını paylaşan bağımsız FastAPI s�
 
 - **Tek SQLite gerçeği (`store.py`):** Tüm ham SQL tek modüldedir; yüzeyler aynı MED8/TREND, sektör, ceza ve puan hesabını paylaşır (`analysis.py`, `points.py`, `penalties.py`, `weekend.py`).
 - **Kanıt odaklı AI sohbet (`chat_request.py`):** Deterministik ön yönlendirme, kapsam çipleri (`@fp1`, `@q`, `@all`), düşünme sinyalli SSE akışı, her brifingde hafta sonu kart durumları (`card_states_block`) ve satır izlenebilirliği (`race_id` + kare zaman aralığı).
-- **Kendi sağlayıcını getir (`ai_config.py`):** OpenAI, OpenRouter, Ollama, llama.cpp ve LM Studio uyumlu. Anahtarlar `0600` izinli tutulur, tarayıcıda yalnız SHA-256 parmak izi (`sha:…`) görünür ve hata gövdelerinden `scrub()` ile temizlenir.
+- **Kendi sağlayıcını getir (`ai_config.py`):** Tek tık preset'ler (OpenAI, OpenRouter, Gemini, DeepSeek, Groq, Ollama, LM Studio), `+ Yeni` profil ekleme, tek tık aktif profil geçişi, yerel modeller için anahtarsız loopback desteği, `0600` saklama, SHA-256 parmak izi (`sha:…`) ve hata gövdesinde `scrub()` temizliği.
 - **Güvenlik sertleştirmesi:** `check_base_url()` + `safe_urlopen()`, HTTP dışı şemaları, bulut metadata uçlarını, özel ağları (opt-in yoksa) ve tüm HTTP `3xx` yönlendirmelerini reddeder. Yazma/probe uçları `Sec-Fetch-Site` / `Origin` tabanlı CSRF korumalıdır.
 - **Kurulabilir çevrimdışı PWA (`pwa.py`):** İçerik hash'li service worker önbellek sürümü, göreli manifest ve dürüst çevrimdışı rozeti.
 - **Tamamlama ve denetim araçları (`tools/`):** OpenF1 arşiv tamamlama, brifing kapsam denetimi ve kaymış sektör tur onarımı.

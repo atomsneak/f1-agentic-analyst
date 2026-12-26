@@ -343,38 +343,10 @@
     font-size:11px;padding:4px 9px;border-radius:7px;font-weight:500;cursor:pointer}
   #aibtn:hover{border-color:#37506b;color:#cdd8e6}
   #aibtn.warn{color:#e0b64a;border-color:#5a4a20}
-  #aidlg{border:1px solid var(--line);border-radius:var(--r-lg);background:var(--panel);
-    color:var(--txt);padding:0;width:min(520px,94vw);max-height:88vh}
-  #aidlg::backdrop{background:#000a;backdrop-filter:blur(2px)}
-  .aiform{display:flex;flex-direction:column;gap:9px;padding:14px 16px 16px;margin:0}
-  .aiform h3{margin:0;font-family:var(--font-head);font-size:13px;letter-spacing:.6px;text-transform:uppercase;color:var(--dim)}
-  .aihint{margin:0;font-size:11.5px;color:var(--faint);line-height:1.5}
-  .aiform label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--dim);
-    text-transform:uppercase;letter-spacing:.4px}
-  .aiform input{background:var(--panel3);color:var(--txt);border:1px solid var(--line);
-    border-radius:var(--r-sm);padding:7px 9px;font:inherit;font-size:12.5px;text-transform:none;letter-spacing:0}
-  .aiform input:focus{outline:none;border-color:#37506b}
-  .ainote{margin:0;font-size:10.5px;color:var(--faint)}
-  .aiactions{display:flex;gap:7px;flex-wrap:wrap;margin-top:2px}
-  .aiactions button{border:1px solid var(--line);background:transparent;color:var(--dim);
-    border-radius:var(--r-sm);padding:6px 11px;font:inherit;font-size:11.5px;cursor:pointer}
-  .aiactions button:hover{border-color:#37506b;color:#fff}
-  .aiactions button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
-  .aiactions button.danger{color:#e88;border-color:#5c3a3a}
-  .aiactions button.ghost{margin-left:auto}
-  .aistatus{font-size:11.5px;line-height:1.5;min-height:16px}
   .scopenote{display:block;font-size:10.5px;color:#7f8fa3;letter-spacing:.2px;
     margin-bottom:5px;padding-bottom:4px;border-bottom:1px dashed #26303d}
   .stripnote{margin-top:8px;padding:7px 9px;border-radius:var(--r-sm);
     background:#1a1710;border:1px solid var(--amber-dim);color:#e3cf8a;font-size:11.5px;line-height:1.5}
-  .aistatus.ok{color:#8fd39b}
-  .aistatus.bad{color:#e0b64a}
-  .ailist{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
-  .ailist li{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--dim);
-    border:1px solid var(--line-soft);border-radius:var(--r-sm);padding:6px 8px;cursor:pointer}
-  .ailist li[aria-current="true"]{border-color:#37506b;color:var(--txt);background:#161c26}
-  .ailist li .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .ailist li .tag{font-family:var(--font-mono);font-size:9.5px;color:var(--faint)}
 </style>
 </head>
 <body>
@@ -516,20 +488,35 @@
      okunur/yazılır; anahtar tarayıcıya geri dönmez. -->
 <dialog id="aidlg" aria-labelledby="aititle">
   <form method="dialog" class="aiform" id="aiform">
-    <h3 id="aititle">AI sağlayıcı ve model</h3>
+    <div class="aihead">
+      <h3 id="aititle">AI sağlayıcı ve model</h3>
+      <span class="aimode" id="aimode"></span>
+      <button type="submit" value="close" id="aiclose" class="aiclose" aria-label="Kapat">×</button>
+    </div>
     <p class="aihint" id="aihint">—</p>
+    <div class="aipresetwrap">
+      <span class="aipresetlabel">Hızlı seçim</span>
+      <div class="aipresets" id="aipresets" role="group" aria-label="Hazır sağlayıcılar"></div>
+    </div>
     <label>Etiket <input id="ailabel" type="text" placeholder="ör. kendi OpenRouter'ım" autocomplete="off"></label>
     <label>Base URL <input id="aibase" type="url" placeholder="https://.../v1" autocomplete="off" spellcheck="false"></label>
     <label>Model <input id="aimodel" type="text" placeholder="ör. gpt-4o-mini, llama3.1:8b" autocomplete="off" spellcheck="false"></label>
-    <label>API anahtarı <input id="aikey" type="password" placeholder="boş bırak = kayıtlı anahtar korunur" autocomplete="new-password"></label>
-    <p class="ainote">Anahtar sunucuda saklanır ve tarayıcıya geri gönderilmez.</p>
+    <label>API anahtarı
+      <span class="aikeywrap">
+        <input id="aikey" type="password" placeholder="boş bırak = kayıtlı anahtar korunur" autocomplete="new-password">
+        <button type="button" id="aikeyvis" class="aikeyvis" aria-pressed="false">Göster</button>
+      </span>
+    </label>
+    <p class="ainote" id="ainote">Anahtar sunucuda saklanır (0600) ve tarayıcıya geri gönderilmez.</p>
     <div class="aiactions">
-      <button type="button" id="aitest">Bağlantıyı test et</button>
       <button type="button" id="aisave" class="primary">Kaydet</button>
+      <button type="button" id="aitest">Bağlantıyı test et</button>
+      <button type="button" id="ainew">+ Yeni</button>
       <button type="button" id="aidel" class="danger">Sil</button>
       <button type="submit" value="close" class="ghost">Kapat</button>
     </div>
     <div class="aistatus" id="aistatus" role="status" aria-live="polite"></div>
+    <p class="ailisthead" id="ailisthead" hidden>Kayıtlı profiller</p>
     <ul class="ailist" id="ailist"></ul>
   </form>
 </dialog>

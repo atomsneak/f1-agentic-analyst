@@ -1497,7 +1497,7 @@ async def llm_chat_stream(history, question, reasoning=None, snap=None, archived
     import ai_config
     ai = ai_config.resolve()
     key = ai.get("api_key")
-    if not key:
+    if ai.get("source") is None or (not key and not ai.get("key_optional")):
         yield {"type": "error", "message":
                "LLM anahtarı tanımlı değil. Asistan başlığındaki ⚙ düğmesinden kendi "
                "sağlayıcını, modelini ve anahtarını girebilirsin."}
@@ -1586,10 +1586,12 @@ async def _stream_once(base: str, key: str, model: str, msgs: list, level: str,
     documents).
     """
     body = _request_body(model, msgs, level, budget, stream=True)
+    headers = {"Content-Type": "application/json", "Accept": "text/event-stream"}
+    if key:
+        headers["Authorization"] = f"Bearer {key}"
     req = urllib.request.Request(
         base + "/chat/completions", data=json.dumps(body).encode(),
-        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json",
-                 "Accept": "text/event-stream"})
+        headers=headers)
     q: asyncio.Queue = asyncio.Queue()
     loop = asyncio.get_running_loop()
 
@@ -1667,7 +1669,7 @@ async def llm_chat(history, question, reasoning=None, snap=None, archived=False,
     import ai_config
     ai = ai_config.resolve()
     key = ai.get("api_key")
-    if not key:
+    if ai.get("source") is None or (not key and not ai.get("key_optional")):
         # Actionable, not vague: the old message named an env var the user could
         # not set from the UI. The UI now exists, so point at it.
         return ("LLM anahtarı tanımlı değil. Asistan başlığındaki ⚙ düğmesinden kendi "
@@ -1704,9 +1706,12 @@ async def llm_chat(history, question, reasoning=None, snap=None, archived=False,
     body = _request_body(model, msgs, lvl, budget, stream=False)
 
     async def _post(b: dict) -> dict:
+        headers = {"Content-Type": "application/json"}
+        if key:
+            headers["Authorization"] = f"Bearer {key}"
         req = urllib.request.Request(
             base + "/chat/completions", data=json.dumps(b).encode(),
-            headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+            headers=headers)
 
         def do() -> dict:
             # Thinking answers legitimately run 70-110 s here, and the

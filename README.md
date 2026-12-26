@@ -43,7 +43,7 @@ An optional single-origin router (`edge.py`, loopback `127.0.0.1:8102`) maps pat
 
 - **One SQLite truth (`store.py`):** All SQL lives in one module; surfaces share identical MED8/TREND, sector, penalty, and points math (`analysis.py`, `points.py`, `penalties.py`, `weekend.py`).
 - **Evidence-first AI chat (`chat_request.py`):** Deterministic pre-routing, cross-session scope chips (`@fp1`, `@q`, `@all`), streamed SSE responses with thinking-token heartbeats, weekend card states in every briefing (`card_states_block`), and row traceability (`race_id` + frame timestamp bounds).
-- **BYO OpenAI-compatible provider (`ai_config.py`):** Works with OpenAI, OpenRouter, Ollama, llama.cpp, or LM Studio. Keys are stored owner-only (`0600`), shown only as a SHA-256 fingerprint (`sha:…`), and scrubbed from error bodies.
+- **BYO OpenAI-compatible provider (`ai_config.py`):** One-click presets (OpenAI, OpenRouter, Gemini, DeepSeek, Groq, Ollama, LM Studio), `+ New` profile creation, one-click active profile switching, keyless loopback support for local models, owner-only key storage (`0600`), SHA-256 fingerprint hints (`sha:…`), and error scrubbing.
 - **Security hardening:** `check_base_url()` + `safe_urlopen()` block non-HTTP schemes, cloud metadata endpoints, private ranges (unless opted in), and all HTTP `3xx` redirects. State-changing/probe routes enforce same-origin CSRF checks (`Sec-Fetch-Site` / `Origin`).
 - **Installable offline-first PWA (`pwa.py`):** Content-hashed service-worker cache names, relative manifests, and honest offline badges on all four surfaces.
 - **Backfill & coverage tools (`tools/`):** Restore missing sessions from OpenF1, audit briefing coverage, and repair shifted sector lap rows.
