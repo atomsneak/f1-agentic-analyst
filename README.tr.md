@@ -42,7 +42,8 @@ Dört yüzey `data/f1dash.db` (WAL) dosyasını paylaşan bağımsız FastAPI s�
 ## Öne Çıkan Özellikler
 
 - **Tek SQLite gerçeği (`store.py`):** Tüm ham SQL tek modüldedir; yüzeyler aynı MED8/TREND, sektör, ceza ve puan hesabını paylaşır (`analysis.py`, `points.py`, `penalties.py`, `weekend.py`).
-- **Kanıt odaklı AI sohbet (`chat_request.py`, `stint_analytics.py`):** Deterministik ön yönlendirme, kapsam çipleri (`@fp1`, `@q`, `@all`), yakıt düzeltmeli Theil-Sen lastik aşınma eğimi ve pit penceresi çıkış sırası tahmini, düşünme sinyalli SSE akışı, her brifingde hafta sonu kart durumları (`card_states_block`) ve satır izlenebilirliği (`race_id` + kare zaman aralığı).
+- **Kanıt odaklı AI sohbet (`chat_request.py`, `stint_analytics.py`):** Deterministik ön yönlendirme, kapsam çipleri (`@fp1`, `@q`, `@all`), yakıt düzeltmeli Theil-Sen lastik aşınma eğimi, pit penceresi çıkış tahmini, sıralama tur projeksiyonu (`PROJ`), düşünme sinyalli SSE akışı, her brifingde hafta sonu kart durumları (`card_states_block`) ve satır izlenebilirliği (`race_id` + kare zaman aralığı).
+- **Canlı strateji görselleri (`track_map.py`, `index.html`, `archive.html`):** Yayın gecikmesi (`0–180 sn` spoiler tamponu), ayarlanabilir pit-kayıplı interaktif Pit Penceresi halkası, sektör bayraklı tahmini pist haritası ve frozen-clock backtest CLI (`./run.sh backtest`).
 - **Kendi sağlayıcını getir (`ai_config.py`):** Tek tık preset'ler (OpenAI, OpenRouter, Gemini, DeepSeek, Groq, Ollama, LM Studio), `+ Yeni` profil ekleme, tek tık aktif profil geçişi, yerel modeller için anahtarsız loopback desteği, `0600` saklama, SHA-256 parmak izi (`sha:…`) ve hata gövdesinde `scrub()` temizliği.
 - **Güvenlik sertleştirmesi:** `check_base_url()` + `safe_urlopen()`, HTTP dışı şemaları, bulut metadata uçlarını, özel ağları (opt-in yoksa) ve tüm HTTP `3xx` yönlendirmelerini reddeder. Yazma/probe uçları `Sec-Fetch-Site` / `Origin` tabanlı CSRF korumalıdır.
 - **Kurulabilir çevrimdışı PWA (`pwa.py`):** İçerik hash'li service worker önbellek sürümü, göreli manifest ve dürüst çevrimdışı rozeti.
@@ -100,11 +101,11 @@ Canlı veya Arşiv sohbet başlığındaki **⚙ AI** düğmesinden kendi sağla
 ## Testler
 
 ```bash
-# Python birim testleri (236 test, stdlib unittest, sıfır ResourceWarning)
+# Python birim testleri (242 test, stdlib unittest, sıfır ResourceWarning)
 .venv/bin/python -W error::ResourceWarning -m unittest discover -s tests -p 'test_*.py'
 
 # Tarayıcı tarafı JS mantık testleri (yalnız Node yerleşikleri, npm install yok)
-node tests/ui_test.js        # 85 test
+node tests/ui_test.js        # 86 test
 node tests/welcome_test.js   # 19 test
 
 # Gerçek arşiv kopyası üzerinde smoke test (isteğe bağlı)

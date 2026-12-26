@@ -830,6 +830,15 @@ async function aiPanelTests() {
     if (!/api\/ai\/default/.test(shell)) throw new Error("tek tık profil geçişi (api/ai/default) yok");
     if (!/Ollama/.test(shell) || !/OpenRouter/.test(shell)) throw new Error("hazır preset'ler yok");
   });
+
+  await t("v1.1: gecikme seçici, Q-PROJ bar, pit halkası ve pist haritası mevcut", () => {
+    for (const id of ["delaysel", "qprojbar", "pitring", "tracksvg", "visbtn"]) {
+      if (!new RegExp('id="' + id + '"').test(live)) throw new Error("index.html: #" + id + " yok");
+    }
+    for (const id of ["pitring", "tracksvg", "pitminus", "pitplus"]) {
+      if (!new RegExp('id="' + id + '"').test(arch)) throw new Error("archive.html: #" + id + " yok");
+    }
+  });
 }
 
 async function chatParity() {

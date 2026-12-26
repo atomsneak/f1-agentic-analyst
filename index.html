@@ -432,7 +432,21 @@
   <span class="head-info optional" id="meeting">bağlanıyor…</span>
   <span class="head-info optional" id="weather"></span>
   <span class="head-info optional" id="stamp"></span>
+  <span class="delaypill" id="delaypill" hidden></span>
   <div class="shell-end">
+    <label class="pick" title="Yayın gecikmesi (spoiler önleme)">
+      <span data-i18n="delay.label">Gecikme</span>
+      <select id="delaysel">
+        <option value="0">0s</option>
+        <option value="15">15s</option>
+        <option value="30">30s</option>
+        <option value="45">45s</option>
+        <option value="60">60s</option>
+        <option value="90">90s</option>
+        <option value="120">120s</option>
+        <option value="180">180s</option>
+      </select>
+    </label>
     <label class="pick" title="Canlı yayın ya da arşivdeki geçmiş yarışlar (sohbetleriyle birlikte)">
       <span>yarış</span>
       <select id="races"><option value="live">● Canlı</option></select>
@@ -465,7 +479,9 @@
            sütun sarı kalır; o zaman "en iyi tur" seçilince gerçek tempo ve mor
            sektörler görünür. Seans bitmişse varsayılan otomatik "en iyi tur". -->
       <button type="button" id="sectoggle" class="sechintbtn" title="Sektörler hangi turdan?">sektörler: son tur</button>
+      <button type="button" id="visbtn" class="visbtn" data-i18n="vis.toggle" aria-pressed="false">Pit &amp; Pist</button>
     </div>
+    <div class="qprojbar" id="qprojbar" hidden></div>
     <div class="tablewrap">
       <table>
         <thead><tr>
@@ -483,6 +499,28 @@
         </tr></thead>
         <tbody id="rows"><tr><td colspan="17" style="text-align:center;color:#8b98a9;padding:26px">veri bekleniyor…</td></tr></tbody>
       </table>
+    </div>
+    <div class="stratvis" id="stratvis" hidden>
+      <div class="viscard">
+        <div class="vishead">
+          <span data-i18n="vis.pit_window">Pit penceresi</span>
+          <span class="pitctrl">
+            <button type="button" id="pitminus" aria-label="Azalt">−</button>
+            <span id="pitlossval">22s</span>
+            <button type="button" id="pitplus" aria-label="Artır">+</button>
+          </span>
+        </div>
+        <div class="visbody"><svg id="pitring" viewBox="0 0 260 220" aria-label="Pit penceresi"></svg></div>
+        <div class="visnote" id="pitnote">Sürücü noktasına tıkla: tahmini pit çıkışı</div>
+      </div>
+      <div class="viscard">
+        <div class="vishead">
+          <span data-i18n="vis.track_map">Pist haritası</span>
+          <span class="hint" id="trackname">tahmini konum</span>
+        </div>
+        <div class="visbody"><svg id="tracksvg" viewBox="0 0 1000 600" aria-label="Pist haritası"></svg></div>
+        <div class="visnote" id="tracknote">tahmini: gap / mini-sektör (canlı GPS yok)</div>
+      </div>
     </div>
     <div class="rcpanel"><h4>Race Control</h4><div id="rc"></div></div>
     <!-- Telefonda "Geçici puan durumu" buraya taşınır (JS, hoistProv).
@@ -1460,13 +1498,179 @@ $("#q").addEventListener("keydown", e => {
 });
 $("#clear").addEventListener("click", clearChat);
 
+/* ---------- v1.1: spoiler delay, Q-PROJ bar, pit-window ring, track map ---------- */
+const DELAY_KEY = "f1dash.delay";
+let DELAY_SEC = Math.max(0, Number(localStorage.getItem(DELAY_KEY) || 0) || 0);
+const DELAY_BUF = [];
+const delaysel = $("#delaysel");
+if (delaysel) {
+  delaysel.value = String(DELAY_SEC);
+  delaysel.addEventListener("change", () => {
+    DELAY_SEC = Math.max(0, Number(delaysel.value) || 0);
+    localStorage.setItem(DELAY_KEY, String(DELAY_SEC));
+    updateDelayPill();
+    if (DELAY_SEC === 0 && VIEW.mode === "live" && LIVE) render(LIVE, false);
+  });
+}
+
+function updateDelayPill() {
+  const pill = $("#delaypill");
+  if (!pill) return;
+  if (!DELAY_SEC || VIEW.mode !== "live") { pill.hidden = true; return; }
+  const span = DELAY_BUF.length ? Math.round((Date.now() - DELAY_BUF[0].at) / 1000) : 0;
+  pill.hidden = false;
+  pill.textContent = span < DELAY_SEC
+    ? `⏱ ${span}/${DELAY_SEC}s`
+    : `⏱ -${DELAY_SEC}s`;
+}
+
+setInterval(() => {
+  if (!DELAY_SEC || VIEW.mode !== "live" || !DELAY_BUF.length) return;
+  const cutoff = Date.now() - DELAY_SEC * 1000;
+  while (DELAY_BUF.length > 1 && DELAY_BUF[0].at < cutoff - 240000) DELAY_BUF.shift();
+  let pick = null;
+  for (let i = DELAY_BUF.length - 1; i >= 0; i--) {
+    if (DELAY_BUF[i].at <= cutoff) { pick = DELAY_BUF[i].snap; break; }
+  }
+  updateDelayPill();
+  if (pick) {
+    LIVE = pick;
+    render(pick, false);
+  }
+}, 1000);
+
+let VIS_OPEN = false, PIT_LOSS = 22, PIT_FOCUS = null;
+const visbtn = $("#visbtn"), stratvis = $("#stratvis");
+if (visbtn && stratvis) {
+  visbtn.addEventListener("click", () => {
+    VIS_OPEN = !VIS_OPEN;
+    stratvis.hidden = !VIS_OPEN;
+    visbtn.classList.toggle("on", VIS_OPEN);
+    visbtn.setAttribute("aria-pressed", VIS_OPEN ? "true" : "false");
+    if (VIS_OPEN && LIVE) renderStrategyVis(LIVE);
+  });
+}
+if ($("#pitminus")) $("#pitminus").addEventListener("click", () => { PIT_LOSS = Math.max(10, PIT_LOSS - 1); $("#pitlossval").textContent = PIT_LOSS + "s"; if (LIVE) renderPitRing(LIVE); });
+if ($("#pitplus")) $("#pitplus").addEventListener("click", () => { PIT_LOSS = Math.min(35, PIT_LOSS + 1); $("#pitlossval").textContent = PIT_LOSS + "s"; if (LIVE) renderPitRing(LIVE); });
+
+function _parseGap(g) {
+  if (g == null) return null;
+  const s = String(g).trim().toUpperCase();
+  if (!s || s === "LEADER") return 0;
+  if (s.includes("LAP") || s.endsWith("L")) return null;
+  const v = parseFloat(s.replace("+", ""));
+  return isFinite(v) ? v : null;
+}
+
+function renderQProj(s) {
+  const bar = $("#qprojbar");
+  if (!bar) return;
+  const list = s && Array.isArray(s.q_proj) ? s.q_proj : [];
+  if (!list.length) { bar.hidden = true; return; }
+  bar.hidden = false;
+  const title = (window.F1 && F1.t) ? F1.t("vis.q_proj", "Sıralama PROJ") : "Sıralama PROJ";
+  bar.innerHTML = `<span class="qt">${esc(title)}</span>` + list.slice(0, 8).map(p => {
+    const cls = p.at_risk ? " risk" : (p.delta != null && p.delta < 0 ? " up" : "");
+    const d = p.delta != null ? ` ${p.delta >= 0 ? "+" : ""}${p.delta.toFixed(2)}s` : "";
+    return `<span class="qchip${cls}">P${p.proj_pos} ${esc(p.code)}${d}${p.approx ? "≈" : ""}</span>`;
+  }).join("");
+}
+
+function renderPitRing(s) {
+  const svg = $("#pitring");
+  if (!svg) return;
+  const rows = (s && s.rows) || [];
+  const bests = rows.map(r => parseFloat(r.best)).filter(v => isFinite(v) && v > 0);
+  const lapRef = bests.length ? Math.min(...bests) : 85;
+  const pts = rows.map(r => ({ code: r.code, pos: r.pos, color: "#" + String(r.color || "888888").replace("#", ""), gap: _parseGap(r.gap) }))
+    .filter(x => x.code && x.gap != null);
+  if (pts.length < 2) { svg.innerHTML = `<text x="130" y="110" text-anchor="middle" fill="#6b7a90" font-size="11">gap verisi bekleniyor</text>`; return; }
+  const focus = pts.find(x => x.code === PIT_FOCUS) || pts[0];
+  const cx = 130, cy = 110, R = 76;
+  const xy = g => {
+    const a = ((g % lapRef) / lapRef) * Math.PI * 2 - Math.PI / 2;
+    return [cx + R * Math.cos(a), cy + R * Math.sin(a)];
+  };
+  const rg = focus.gap + PIT_LOSS;
+  const [gx, gy] = xy(rg);
+  const others = pts.filter(x => x.code !== focus.code);
+  const ahead = others.filter(x => x.gap <= rg);
+  const rejoinPos = ahead.length + 1;
+  const aCar = ahead.length ? ahead[ahead.length - 1] : null;
+  if ($("#pitnote")) {
+    $("#pitnote").textContent = aCar
+      ? `P${focus.pos} ${focus.code} → P${rejoinPos} (${aCar.code} +${(rg - aCar.gap).toFixed(1)}s arkası)`
+      : `P${focus.pos} ${focus.code} → P${rejoinPos}`;
+  }
+  let html = `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#26303d" stroke-width="4"/>`;
+  html += `<circle cx="${gx.toFixed(1)}" cy="${gy.toFixed(1)}" r="7" fill="none" stroke="#e0b64a" stroke-width="2" stroke-dasharray="3 2"/>`;
+  html += pts.slice(0, 14).map(p => {
+    const [x, y] = xy(p.gap);
+    const on = p.code === focus.code;
+    return `<g data-pitcode="${esc(p.code)}" style="cursor:pointer">
+      <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${on ? 6 : 4.2}" fill="${p.color}" stroke="${on ? "#fff" : "#0a0c10"}" stroke-width="1.2"/>
+      <text x="${(cx + (R + 18) * Math.cos(((p.gap % lapRef) / lapRef) * Math.PI * 2 - Math.PI / 2)).toFixed(1)}"
+            y="${(cy + (R + 18) * Math.sin(((p.gap % lapRef) / lapRef) * Math.PI * 2 - Math.PI / 2) + 3).toFixed(1)}"
+            text-anchor="middle" fill="${on ? "#fff" : "#8b98a9"}" font-size="8.5" font-family="monospace">${esc(p.code)}</text>
+    </g>`;
+  }).join("");
+  svg.innerHTML = html;
+  svg.querySelectorAll("[data-pitcode]").forEach(el => {
+    el.addEventListener("click", () => { PIT_FOCUS = el.getAttribute("data-pitcode"); renderPitRing(s); });
+  });
+}
+
+function renderTrackMap(s) {
+  const svg = $("#tracksvg");
+  if (!svg) return;
+  const tm = s && s.track_map;
+  if (!tm || !tm.circuit || !tm.circuit.points) {
+    svg.innerHTML = `<text x="500" y="300" text-anchor="middle" fill="#6b7a90" font-size="28">pist verisi bekleniyor</text>`;
+    return;
+  }
+  const pts = tm.circuit.points;
+  const flags = tm.flags || {};
+  if ($("#trackname")) $("#trackname").textContent = tm.circuit.name + (tm.circuit.matched ? "" : " (genel)");
+  const flagCol = f => f === "red" ? "#e10600" : f === "yellow" ? "#e0b64a" : "#384659";
+  const dStr = pts.map((p, i) => (i ? "L" : "M") + p[0] + "," + p[1]).join(" ") + " Z";
+  const strokeCol = flags.s1 === "red" ? "#e10600" : (flags.s1 === "yellow" || flags.s2 === "yellow" || flags.s3 === "yellow") ? "#e0b64a" : flagCol("green");
+  let html = `<path d="${dStr}" fill="none" stroke="${strokeCol}" stroke-width="26" stroke-linejoin="round" stroke-linecap="round"/>`;
+  html += `<path d="${dStr}" fill="none" stroke="#18202c" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"/>`;
+  html += `<circle cx="${pts[0][0]}" cy="${pts[0][1]}" r="12" fill="#fff"/>`;
+  html += (tm.cars || []).slice(0, 14).map(c =>
+    `<g><circle cx="${c.x}" cy="${c.y}" r="${c.inpit ? 12 : 17}" fill="${esc(c.color)}" stroke="#0a0c10" stroke-width="4" opacity="${c.inpit ? 0.55 : 1}"/>` +
+    `<text x="${c.x}" y="${c.y - 24}" text-anchor="middle" fill="#d8e2ee" font-size="26" font-family="monospace" font-weight="700">${esc(c.code)}</text></g>`
+  ).join("");
+  svg.innerHTML = html;
+}
+
+function renderStrategyVis(s) {
+  renderQProj(s);
+  if (VIS_OPEN) { renderPitRing(s); renderTrackMap(s); }
+}
+
+const _origRender = render;
+render = function(s, archived) {
+  _origRender(s, archived);
+  renderStrategyVis(s);
+};
+
 const es = new EventSource("api/stream");
 es.onmessage = ev => {
   try{
     const s = JSON.parse(ev.data);
-    LIVE = s;
     if(s.race_id) LIVE_RACE_ID = s.race_id;
-    if(VIEW.mode === "live") render(s, false);
+    DELAY_BUF.push({ at: Date.now(), snap: s });
+    while (DELAY_BUF.length > 260) DELAY_BUF.shift();
+    if(VIEW.mode === "live") {
+      if (DELAY_SEC > 0) {
+        updateDelayPill();
+        if (!LIVE) { LIVE = s; render(s, false); }
+      } else {
+        LIVE = s;
+        render(s, false);
+      }
+    }
   }catch(e){ console.error(e); }
 };
 es.onerror = () => { $("#stamp").textContent = "SSE koptu, yeniden bağlanıyor…"; pullSnapshot(); };

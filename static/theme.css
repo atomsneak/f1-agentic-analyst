@@ -522,3 +522,109 @@ body {
   flex: 0 0 auto;
 }
 .langbtn:hover { border-color: #37506b; color: #fff; }
+
+/* ---------- v1.1 strategy visuals: delay, Q-PROJ, pit ring, track map ---------- */
+.delaypill {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: #e3cf8a;
+  background: #1a1710;
+  border: 1px solid var(--amber-dim);
+  border-radius: var(--r-pill);
+  padding: 2px 8px;
+}
+.delaypill[hidden] { display: none; }
+
+.qprojbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line);
+  background: #121720;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--dim);
+}
+.qprojbar[hidden] { display: none; }
+.qprojbar .qt { color: var(--faint); font-weight: 700; letter-spacing: .4px; text-transform: uppercase; margin-right: 4px; }
+.qchip {
+  border: 1px solid var(--line);
+  background: var(--panel2);
+  border-radius: 999px;
+  padding: 2px 8px;
+  color: var(--txt);
+  white-space: nowrap;
+}
+.qchip.risk { border-color: #6b2b2b; background: #261414; color: #f5b4b4; }
+.qchip.up { border-color: #2e5938; background: #13251a; color: #9ee0ac; }
+
+.stratvis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+.stratvis[hidden] { display: none; }
+.viscard {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.vishead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-head);
+  font-size: 10.5px;
+  letter-spacing: .6px;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.vishead .hint {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--faint);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.pitctrl { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; font-family: var(--font-mono); font-size: 10px; color: var(--txt); }
+.pitctrl button {
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  color: var(--dim);
+  border-radius: 4px;
+  width: 20px;
+  height: 20px;
+  line-height: 1;
+  padding: 0;
+  cursor: pointer;
+}
+.pitctrl button:hover { border-color: #37506b; color: #fff; }
+.visbody { display: flex; align-items: center; justify-content: center; min-height: 180px; }
+.visbody svg { width: 100%; height: 190px; max-width: 100%; display: block; }
+.visnote { font-family: var(--font-mono); font-size: 10px; color: var(--faint); min-height: 14px; }
+.visbtn {
+  margin-left: 6px;
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--dim);
+  border-radius: 5px;
+  padding: 2px 8px;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+.visbtn:hover, .visbtn.on { border-color: #4f84c4; color: #dcebff; background: #142235; }
+
+@media (max-width: 780px) {
+  .stratvis { grid-template-columns: minmax(0, 1fr); }
+}

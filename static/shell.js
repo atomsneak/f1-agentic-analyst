@@ -80,6 +80,11 @@
     "archive.readonly": { tr: "SALT OKUNUR", en: "READ-ONLY" },
     "standings.season": { tr: "Sezon", en: "Season" },
     "standings.refresh": { tr: "Yenile", en: "Refresh" },
+    "delay.label": { tr: "Gecikme", en: "Delay" },
+    "vis.toggle": { tr: "Pit & Pist", en: "Pit & Map" },
+    "vis.pit_window": { tr: "Pit penceresi", en: "Pit window" },
+    "vis.track_map": { tr: "Pist haritası", en: "Track map" },
+    "vis.q_proj": { tr: "Sıralama PROJ", en: "Quali PROJ" },
   };
 
   function getLang() {

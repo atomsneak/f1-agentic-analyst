@@ -397,6 +397,29 @@
         </div>
       </div>
 
+      <div class="stratvis" id="stratvis" style="padding:0;border-top:0;background:transparent">
+        <div class="viscard">
+          <div class="vishead">
+            <span data-i18n="vis.pit_window">Pit penceresi</span>
+            <span class="pitctrl">
+              <button type="button" id="pitminus" aria-label="Azalt">−</button>
+              <span id="pitlossval">22s</span>
+              <button type="button" id="pitplus" aria-label="Artır">+</button>
+            </span>
+          </div>
+          <div class="visbody"><svg id="pitring" viewBox="0 0 260 220" aria-label="Pit penceresi"></svg></div>
+          <div class="visnote" id="pitnote">Sürücü noktasına tıkla: tahmini pit çıkışı</div>
+        </div>
+        <div class="viscard">
+          <div class="vishead">
+            <span data-i18n="vis.track_map">Pist haritası</span>
+            <span class="hint" id="trackname">tahmini konum</span>
+          </div>
+          <div class="visbody"><svg id="tracksvg" viewBox="0 0 1000 600" aria-label="Pist haritası"></svg></div>
+          <div class="visnote" id="tracknote">tahmini: gap bazlı (GPS yok)</div>
+        </div>
+      </div>
+
       <div class="card">
         <h3>Fark (lider gerisinde, sn)
           <span class="hint" id="gaphint">sürücüye tıklayarak aç/kapat</span>
@@ -920,7 +943,102 @@ async function selectLap(lap, skipFetch){
   const who = WRITER[snap.source] || snap.source || "bilinmiyor";
   $("#srcline").textContent = `Veri: tur ${snap.lap} · arşiv kaydı (${who})` +
     ((snap.missing||[]).length ? ` · eksik: ${snap.missing.join(", ")}` : "");
+  renderArchiveVis(snap);
   renderSuggest();
+}
+
+let ARCH_PIT_LOSS = 22, ARCH_PIT_FOCUS = null;
+if ($("#pitminus")) $("#pitminus").addEventListener("click", () => { ARCH_PIT_LOSS = Math.max(10, ARCH_PIT_LOSS - 1); $("#pitlossval").textContent = ARCH_PIT_LOSS + "s"; if (S.snap) renderArchiveVis(S.snap); });
+if ($("#pitplus")) $("#pitplus").addEventListener("click", () => { ARCH_PIT_LOSS = Math.min(35, ARCH_PIT_LOSS + 1); $("#pitlossval").textContent = ARCH_PIT_LOSS + "s"; if (S.snap) renderArchiveVis(S.snap); });
+
+function _aGap(g) {
+  if (g == null) return null;
+  const s = String(g).trim().toUpperCase();
+  if (!s || s === "LEADER") return 0;
+  if (s.includes("LAP") || s.endsWith("L")) return null;
+  const v = parseFloat(s.replace("+", ""));
+  return isFinite(v) ? v : null;
+}
+
+function _aPtAt(pts, prog) {
+  if (!pts || !pts.length) return [500, 300];
+  const p = ((prog % 1) + 1) % 1;
+  const segs = []; let total = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], b = pts[(i + 1) % pts.length];
+    const d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    segs.push(d); total += d;
+  }
+  let acc = 0, target = p * total;
+  for (let i = 0; i < segs.length; i++) {
+    if (acc + segs[i] >= target || i === segs.length - 1) {
+      const t = segs[i] > 0 ? (target - acc) / segs[i] : 0;
+      const a = pts[i], b = pts[(i + 1) % pts.length];
+      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    }
+    acc += segs[i];
+  }
+  return pts[0];
+}
+
+function renderArchiveVis(snap) {
+  const rows = (snap && snap.rows) || [];
+  const bests = rows.map(r => parseFloat(r.best)).filter(v => isFinite(v) && v > 0);
+  const lapRef = bests.length ? Math.min(...bests) : 85;
+  const pts = rows.map(r => ({ code: r.code, pos: r.pos, color: colour(r.color), gap: _aGap(r.gap), inpit: !!r.inpit }))
+    .filter(x => x.code && x.gap != null);
+
+  const ring = $("#pitring");
+  if (ring) {
+    if (pts.length < 2) {
+      ring.innerHTML = `<text x="130" y="110" text-anchor="middle" fill="#6b7a90" font-size="11">gap verisi yok</text>`;
+    } else {
+      const focus = pts.find(x => x.code === ARCH_PIT_FOCUS) || pts[0];
+      const cx = 130, cy = 110, R = 76;
+      const xy = g => {
+        const a = ((g % lapRef) / lapRef) * Math.PI * 2 - Math.PI / 2;
+        return [cx + R * Math.cos(a), cy + R * Math.sin(a)];
+      };
+      const rg = focus.gap + ARCH_PIT_LOSS;
+      const [gx, gy] = xy(rg);
+      const others = pts.filter(x => x.code !== focus.code);
+      const ahead = others.filter(x => x.gap <= rg);
+      const aCar = ahead.length ? ahead[ahead.length - 1] : null;
+      if ($("#pitnote")) {
+        $("#pitnote").textContent = aCar
+          ? `P${focus.pos} ${focus.code} → P${ahead.length + 1} (${aCar.code} +${(rg - aCar.gap).toFixed(1)}s arkası)`
+          : `P${focus.pos} ${focus.code} → P${ahead.length + 1}`;
+      }
+      let h = `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#26303d" stroke-width="4"/>`;
+      h += `<circle cx="${gx.toFixed(1)}" cy="${gy.toFixed(1)}" r="7" fill="none" stroke="#e0b64a" stroke-width="2" stroke-dasharray="3 2"/>`;
+      h += pts.slice(0, 14).map(p => {
+        const [x, y] = xy(p.gap);
+        const on = p.code === focus.code;
+        const a = ((p.gap % lapRef) / lapRef) * Math.PI * 2 - Math.PI / 2;
+        return `<g data-apit="${esc(p.code)}" style="cursor:pointer"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${on ? 6 : 4.2}" fill="${p.color}" stroke="${on ? "#fff" : "#0a0c10"}" stroke-width="1.2"/><text x="${(cx + (R + 18) * Math.cos(a)).toFixed(1)}" y="${(cy + (R + 18) * Math.sin(a) + 3).toFixed(1)}" text-anchor="middle" fill="${on ? "#fff" : "#8b98a9"}" font-size="8.5" font-family="monospace">${esc(p.code)}</text></g>`;
+      }).join("");
+      ring.innerHTML = h;
+      ring.querySelectorAll("[data-apit]").forEach(el => {
+        el.addEventListener("click", () => { ARCH_PIT_FOCUS = el.getAttribute("data-apit"); renderArchiveVis(snap); });
+      });
+    }
+  }
+
+  const tsvg = $("#tracksvg");
+  const tr = S.series && S.series.track;
+  if (tsvg && tr && tr.points) {
+    if ($("#trackname")) $("#trackname").textContent = tr.name + (tr.matched ? "" : " (genel)");
+    const dStr = tr.points.map((p, i) => (i ? "L" : "M") + p[0] + "," + p[1]).join(" ") + " Z";
+    let h = `<path d="${dStr}" fill="none" stroke="#384659" stroke-width="26" stroke-linejoin="round" stroke-linecap="round"/>`;
+    h += `<path d="${dStr}" fill="none" stroke="#18202c" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"/>`;
+    h += `<circle cx="${tr.points[0][0]}" cy="${tr.points[0][1]}" r="12" fill="#fff"/>`;
+    h += pts.slice(0, 14).map((p, idx) => {
+      const prog = (0.12 - (p.gap % lapRef) / lapRef) % 1;
+      const [x, y] = _aPtAt(tr.points, prog);
+      return `<g><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${p.inpit ? 12 : 17}" fill="${p.color}" stroke="#0a0c10" stroke-width="4" opacity="${p.inpit ? 0.55 : 1}"/><text x="${x.toFixed(1)}" y="${(y - 24).toFixed(1)}" text-anchor="middle" fill="#d8e2ee" font-size="26" font-family="monospace" font-weight="700">${esc(p.code)}</text></g>`;
+    }).join("");
+    tsvg.innerHTML = h;
+  }
 }
 
 /* ---------- learned preferences ---------- */
