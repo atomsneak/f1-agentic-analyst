@@ -4,7 +4,7 @@
 
 Local-first Formula 1 race strategy analyst — live timing capture, stint & gap analysis, championship standings, and an OpenAI-compatible AI strategist sharing **one SQLite archive**.
 
-> **UI language note:** The web interface and assistant prompts are currently **Turkish-first**. The codebase comments, architecture notes, security policy, issue templates, and this README are in English.
+> **UI language note:** The interface supports a built-in **TR / EN toggle** in the header (Turkish default, one-click switch or `?lang=en`). The AI assistant responds in the language of your question.
 >
 > **Your own key, on your own machine.** No provider is embedded, no telemetry is sent, and no author infrastructure is contacted. Until you configure your own AI provider via **⚙ AI** (or `F1_AI_*` env vars), the app is completely inert for AI requests. Keys stay in local `data/f1dash.db` (`0600`) and are never echoed back to the browser.
 
@@ -60,6 +60,10 @@ cd f1-agentic-analyst
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 
+# Recommended: start all 4 surfaces together (add --edge for optional :8102 router)
+./run.sh all
+
+# Or start individual surfaces:
 ./run.sh            # Live       http://127.0.0.1:8099
 ./run.sh archive    # Archive    http://127.0.0.1:8100
 ./run.sh standings  # Standings  http://127.0.0.1:8101
@@ -91,11 +95,11 @@ Open **⚙ AI** in the Live or Archive chat header to add your provider:
 ## Testing
 
 ```bash
-# Python unit tests (223 tests, stdlib unittest, zero ResourceWarning)
+# Python unit tests (226 tests, stdlib unittest, zero ResourceWarning)
 .venv/bin/python -W error::ResourceWarning -m unittest discover -s tests -p 'test_*.py'
 
 # Browser-side JS logic tests (Node built-ins only, no npm install)
-node tests/ui_test.js        # 83 checks
+node tests/ui_test.js        # 85 checks
 node tests/welcome_test.js   # 19 checks
 
 # Smoke test against a throw-away copy of a real archive DB (optional)

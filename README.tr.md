@@ -4,7 +4,7 @@
 
 Local-first Formula 1 yarış strateji analisti — canlı timing yakalama, stint ve fark analizi, şampiyona puan durumu ve **tek bir SQLite arşivini** paylaşan OpenAI-uyumlu AI stratejist.
 
-> **Arayüz dili notu:** Web arayüzü ve asistan prompt'ları **Türkçe önceliklidir**. Kaynak kodu yorumları, derin mimari notlar, güvenlik politikası ve issue şablonları İngilizcedir.
+> **Arayüz dili notu:** Başlık çubuğunda **TR / EN dil geçişi** vardır (varsayılan Türkçe, tek tıkla veya `?lang=en` ile İngilizce). AI asistan sorulan dilde yanıt verir.
 >
 > **Kendi anahtarın, kendi makinende.** Koda gömülü sağlayıcı yoktur, telemetri gönderilmez, yazarın hiçbir altyapısına bağlanılmaz. **⚙ AI** düğmesinden (ya da `F1_AI_*` ortam değişkenlerinden) kendi sağlayıcını girene kadar AI tarafı tamamen atıl kalır. Anahtar yalnızca yerel `data/f1dash.db` (`0600`) dosyasında tutulur ve tarayıcıya asla geri gönderilmez.
 
@@ -60,6 +60,10 @@ cd f1-agentic-analyst
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 
+# Önerilen: 4 yüzeyi tek komutla birlikte başlat (isteğe bağlı :8102 yönlendirici için --edge ekle)
+./run.sh all
+
+# Ya da tek tek başlat:
 ./run.sh            # Canlı        http://127.0.0.1:8099
 ./run.sh archive    # Arşiv        http://127.0.0.1:8100
 ./run.sh standings  # Puan Durumu  http://127.0.0.1:8101
@@ -91,11 +95,11 @@ Canlı veya Arşiv sohbet başlığındaki **⚙ AI** düğmesinden kendi sağla
 ## Testler
 
 ```bash
-# Python birim testleri (223 test, stdlib unittest, sıfır ResourceWarning)
+# Python birim testleri (226 test, stdlib unittest, sıfır ResourceWarning)
 .venv/bin/python -W error::ResourceWarning -m unittest discover -s tests -p 'test_*.py'
 
 # Tarayıcı tarafı JS mantık testleri (yalnız Node yerleşikleri, npm install yok)
-node tests/ui_test.js        # 83 test
+node tests/ui_test.js        # 85 test
 node tests/welcome_test.js   # 19 test
 
 # Gerçek arşiv kopyası üzerinde smoke test (isteğe bağlı)

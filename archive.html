@@ -351,7 +351,7 @@
 </head>
 <body>
 <header class="shell">
-  <div class="logo"><span class="mark" aria-hidden="true">◔</span> <b>ARŞİV</b></div>
+  <div class="logo"><span class="mark" aria-hidden="true">◔</span> <b data-i18n="logo.archive">ARŞİV</b></div>
   <nav class="nav" aria-label="Yüzeyler">
     <a href="http://127.0.0.1:8103/" data-port="8103" title="Hafta sonu: seans kartları">Hafta</a>
     <a href="http://127.0.0.1:8099/" data-port="8099" title="Yarış anındaki canlı tablo ve asistan">Canlı</a>
@@ -476,11 +476,11 @@
     <div class="schips" id="chips"></div>
     <div id="usagebar" title="Son cevapların gerçek token maliyeti (sağlayıcının usage bloğundan, tahmin değil)">token: —</div>
     <form id="ask">
-      <textarea id="q" placeholder="Örn: ikinci stint neden kötüydü? · @fp1 @q @all" rows="1"></textarea>
-      <button type="submit" id="send">Sor</button>
+      <textarea id="q" data-i18n-placeholder="chat.placeholder_archive" placeholder="Örn: ikinci stint neden kötüydü? · @fp1 @q @all" rows="1"></textarea>
+      <button type="submit" id="send" data-i18n="chat.ask">Sor</button>
     </form>
     <div id="srcline">Veri: seçili turun arşiv kaydı</div>
-    <div id="legal">Resmî olmayan, bağımsız bir proje. Formula 1, FIA veya Formula One Management ile ilişkili değildir. F1, FORMULA 1 ve ilgili işaretler Formula One Licensing B.V.'nin ticari markalarıdır. Veri kaynakları kendi lisanslarına tabidir (bkz. README).</div>
+    <div id="legal" data-i18n="chat.legal">Resmî olmayan, bağımsız bir proje. Formula 1, FIA veya Formula One Management ile ilişkili değildir. F1, FORMULA 1 ve ilgili işaretler Formula One Licensing B.V.'nin ticari markalarıdır. Veri kaynakları kendi lisanslarına tabidir (bkz. README).</div>
   </aside>
 
 <!-- AI sağlayıcı/model seçimi (canlı sayfadaki diyalogla birebir aynı).
@@ -489,34 +489,34 @@
 <dialog id="aidlg" aria-labelledby="aititle">
   <form method="dialog" class="aiform" id="aiform">
     <div class="aihead">
-      <h3 id="aititle">AI sağlayıcı ve model</h3>
+      <h3 id="aititle" data-i18n="ai.title">AI sağlayıcı ve model</h3>
       <span class="aimode" id="aimode"></span>
-      <button type="submit" value="close" id="aiclose" class="aiclose" aria-label="Kapat">×</button>
+      <button type="submit" value="close" id="aiclose" class="aiclose" data-i18n-aria="ai.close" aria-label="Kapat">×</button>
     </div>
     <p class="aihint" id="aihint">—</p>
     <div class="aipresetwrap">
-      <span class="aipresetlabel">Hızlı seçim</span>
+      <span class="aipresetlabel" data-i18n="ai.presets">Hızlı seçim</span>
       <div class="aipresets" id="aipresets" role="group" aria-label="Hazır sağlayıcılar"></div>
     </div>
-    <label>Etiket <input id="ailabel" type="text" placeholder="ör. kendi OpenRouter'ım" autocomplete="off"></label>
-    <label>Base URL <input id="aibase" type="url" placeholder="https://.../v1" autocomplete="off" spellcheck="false"></label>
-    <label>Model <input id="aimodel" type="text" placeholder="ör. gpt-4o-mini, llama3.1:8b" autocomplete="off" spellcheck="false"></label>
-    <label>API anahtarı
+    <label><span data-i18n="ai.label">Etiket</span> <input id="ailabel" type="text" placeholder="ör. kendi OpenRouter'ım" autocomplete="off"></label>
+    <label><span data-i18n="ai.base">Base URL</span> <input id="aibase" type="url" placeholder="https://.../v1" autocomplete="off" spellcheck="false"></label>
+    <label><span data-i18n="ai.model">Model</span> <input id="aimodel" type="text" placeholder="ör. gpt-4o-mini, llama3.1:8b" autocomplete="off" spellcheck="false"></label>
+    <label><span data-i18n="ai.key">API anahtarı</span>
       <span class="aikeywrap">
         <input id="aikey" type="password" placeholder="boş bırak = kayıtlı anahtar korunur" autocomplete="new-password">
-        <button type="button" id="aikeyvis" class="aikeyvis" aria-pressed="false">Göster</button>
+        <button type="button" id="aikeyvis" class="aikeyvis" data-i18n="ai.show" aria-pressed="false">Göster</button>
       </span>
     </label>
-    <p class="ainote" id="ainote">Anahtar sunucuda saklanır (0600) ve tarayıcıya geri gönderilmez.</p>
+    <p class="ainote" id="ainote" data-i18n="ai.note_cloud">Anahtar sunucuda saklanır (0600) ve tarayıcıya geri gönderilmez.</p>
     <div class="aiactions">
-      <button type="button" id="aisave" class="primary">Kaydet</button>
-      <button type="button" id="aitest">Bağlantıyı test et</button>
-      <button type="button" id="ainew">+ Yeni</button>
-      <button type="button" id="aidel" class="danger">Sil</button>
-      <button type="submit" value="close" class="ghost">Kapat</button>
+      <button type="button" id="aisave" class="primary" data-i18n="ai.save">Kaydet</button>
+      <button type="button" id="aitest" data-i18n="ai.test">Bağlantıyı test et</button>
+      <button type="button" id="ainew" data-i18n="ai.new">+ Yeni</button>
+      <button type="button" id="aidel" class="danger" data-i18n="ai.del">Sil</button>
+      <button type="submit" value="close" class="ghost" data-i18n="ai.close">Kapat</button>
     </div>
     <div class="aistatus" id="aistatus" role="status" aria-live="polite"></div>
-    <p class="ailisthead" id="ailisthead" hidden>Kayıtlı profiller</p>
+    <p class="ailisthead" id="ailisthead" data-i18n="ai.saved_list" hidden>Kayıtlı profiller</p>
     <ul class="ailist" id="ailist"></ul>
   </form>
 </dialog>

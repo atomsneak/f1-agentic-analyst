@@ -530,8 +530,8 @@
       <div class="chips" id="chips"></div>
       <div id="usagebar" title="Son cevapların gerçek token maliyeti (sağlayıcının usage bloğundan, tahmin değil)">token: —</div>
       <form id="f">
-        <textarea id="q" placeholder="Örn: LEC VER'i yakalar mı? · kapsam için @fp1 @fp2 @q @sq @sp @race @all"></textarea>
-        <button id="send">Sor</button>
+        <textarea id="q" data-i18n-placeholder="chat.placeholder_live" placeholder="Örn: LEC VER'i yakalar mı? · @fp1 @q @all" style="min-height:38px;line-height:1.35"></textarea>
+        <button id="send" data-i18n="chat.ask">Sor</button>
       </form>
       <!-- Sohbetin altındaki veri satırı. Arşivde de aynı yerde aynı ölçüde
            var; iki yüzey yan yana konunca alt bilgi alanları hizalı olsun.
@@ -564,34 +564,34 @@
 <dialog id="aidlg" aria-labelledby="aititle">
   <form method="dialog" class="aiform" id="aiform">
     <div class="aihead">
-      <h3 id="aititle">AI sağlayıcı ve model</h3>
+      <h3 id="aititle" data-i18n="ai.title">AI sağlayıcı ve model</h3>
       <span class="aimode" id="aimode"></span>
-      <button type="submit" value="close" id="aiclose" class="aiclose" aria-label="Kapat">×</button>
+      <button type="submit" value="close" id="aiclose" class="aiclose" data-i18n-aria="ai.close" aria-label="Kapat">×</button>
     </div>
     <p class="aihint" id="aihint">—</p>
     <div class="aipresetwrap">
-      <span class="aipresetlabel">Hızlı seçim</span>
+      <span class="aipresetlabel" data-i18n="ai.presets">Hızlı seçim</span>
       <div class="aipresets" id="aipresets" role="group" aria-label="Hazır sağlayıcılar"></div>
     </div>
-    <label>Etiket <input id="ailabel" type="text" placeholder="ör. kendi OpenRouter'ım" autocomplete="off"></label>
-    <label>Base URL <input id="aibase" type="url" placeholder="https://.../v1" autocomplete="off" spellcheck="false"></label>
-    <label>Model <input id="aimodel" type="text" placeholder="ör. gpt-4o-mini, llama3.1:8b" autocomplete="off" spellcheck="false"></label>
-    <label>API anahtarı
+    <label><span data-i18n="ai.label">Etiket</span> <input id="ailabel" type="text" placeholder="ör. kendi OpenRouter'ım" autocomplete="off"></label>
+    <label><span data-i18n="ai.base">Base URL</span> <input id="aibase" type="url" placeholder="https://.../v1" autocomplete="off" spellcheck="false"></label>
+    <label><span data-i18n="ai.model">Model</span> <input id="aimodel" type="text" placeholder="ör. gpt-4o-mini, llama3.1:8b" autocomplete="off" spellcheck="false"></label>
+    <label><span data-i18n="ai.key">API anahtarı</span>
       <span class="aikeywrap">
         <input id="aikey" type="password" placeholder="boş bırak = kayıtlı anahtar korunur" autocomplete="new-password">
-        <button type="button" id="aikeyvis" class="aikeyvis" aria-pressed="false">Göster</button>
+        <button type="button" id="aikeyvis" class="aikeyvis" data-i18n="ai.show" aria-pressed="false">Göster</button>
       </span>
     </label>
-    <p class="ainote" id="ainote">Anahtar sunucuda saklanır (0600) ve tarayıcıya geri gönderilmez.</p>
+    <p class="ainote" id="ainote" data-i18n="ai.note_cloud">Anahtar sunucuda saklanır (0600) ve tarayıcıya geri gönderilmez.</p>
     <div class="aiactions">
-      <button type="button" id="aisave" class="primary">Kaydet</button>
-      <button type="button" id="aitest">Bağlantıyı test et</button>
-      <button type="button" id="ainew">+ Yeni</button>
-      <button type="button" id="aidel" class="danger">Sil</button>
-      <button type="submit" value="close" class="ghost">Kapat</button>
+      <button type="button" id="aisave" class="primary" data-i18n="ai.save">Kaydet</button>
+      <button type="button" id="aitest" data-i18n="ai.test">Bağlantıyı test et</button>
+      <button type="button" id="ainew" data-i18n="ai.new">+ Yeni</button>
+      <button type="button" id="aidel" class="danger" data-i18n="ai.del">Sil</button>
+      <button type="submit" value="close" class="ghost" data-i18n="ai.close">Kapat</button>
     </div>
     <div class="aistatus" id="aistatus" role="status" aria-live="polite"></div>
-    <p class="ailisthead" id="ailisthead" hidden>Kayıtlı profiller</p>
+    <p class="ailisthead" id="ailisthead" data-i18n="ai.saved_list" hidden>Kayıtlı profiller</p>
     <ul class="ailist" id="ailist"></ul>
   </form>
 </dialog>
@@ -869,9 +869,10 @@ function render(s, archived){
   $("#meeting").textContent =
     `${s.meeting||""} · ${s.session||""}${stype.label ? " ("+stype.label+")" : ""} · ${where}${clock}`;
   $("#weather").textContent = s.air!=null ? `hava ${s.air}°C · pist ${s.track_temp}°C · nem ${s.humidity}% · yağış ${s.rain}` : "";
+  const ts = (s.updated && s.updated.length >= 19) ? ` · ${s.updated.slice(11,19)}Z` : "";
   $("#stamp").textContent = archived
-    ? `arşiv kaydı · ${(s.updated||"").slice(11,19)}Z`
-    : (s.ok ? `feed ${(s.updated||"").slice(11,19)}Z · ${s.server_time}` : `feed yok: ${s.err||""}`);
+    ? `${(window.F1 && F1.t) ? F1.t("live.archive_rec", "arşiv kaydı") : "arşiv kaydı"}${ts}`
+    : (s.ok ? `feed${ts} · ${s.server_time}` : `feed yok: ${s.err||""}`);
   /* Sohbetin altındaki satır. `#stamp` ile aynı gerçeği söylüyor ama
      telefonda görünen tek yer burası (başlıktaki .head-info.optional 640px
      altında gizli). Arşivdeki ile aynı cümle kalıbı: "Veri: tur N · ...". */

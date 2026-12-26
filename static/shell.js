@@ -15,6 +15,154 @@
 (function () {
   "use strict";
 
+  // ---- 0. lightweight TR/EN i18n ----
+  var LANG_KEY = "f1dash.lang";
+  var DICT = {
+    "nav.weekend": { tr: "Hafta", en: "Weekend" },
+    "nav.live": { tr: "Canlı", en: "Live" },
+    "nav.archive": { tr: "Arşiv", en: "Archive" },
+    "nav.standings": { tr: "Puan Durumu", en: "Standings" },
+    "logo.weekend": { tr: "HAFTA SONU", en: "WEEKEND" },
+    "logo.live": { tr: "LIVE", en: "LIVE" },
+    "logo.archive": { tr: "ARŞİV", en: "ARCHIVE" },
+    "logo.standings": { tr: "PUAN DURUMU", en: "STANDINGS" },
+    "offline": { tr: "çevrimdışı", en: "offline" },
+    "offline.title": {
+      tr: "Tarayıcı çevrimdışı: sayfa önbellekten açıldı, canlı veri gelmiyor.",
+      en: "Browser offline: loaded from cache, no live updates.",
+    },
+    "live.archive_rec": { tr: "arşiv kaydı", en: "archive record" },
+    "chat.assistant": { tr: "ASİSTAN", en: "ASSISTANT" },
+    "chat.provisional": { tr: "GEÇİCİ PUAN DURUMU", en: "PROVISIONAL STANDINGS" },
+    "chat.archive_title": { tr: "Arşiv sohbeti", en: "Archive chat" },
+    "chat.ask": { tr: "Sor", en: "Ask" },
+    "chat.clear": { tr: "temizle", en: "clear" },
+    "chat.placeholder_live": {
+      tr: "Örn: LEC VER'i yakalar mı? · @fp1 @q @all",
+      en: "e.g. Will LEC catch VER? · @fp1 @q @all",
+    },
+    "chat.placeholder_archive": {
+      tr: "Örn: ikinci stint neden kötüydü? · @fp1 @q @all",
+      en: "e.g. Why was stint 2 slow? · @fp1 @q @all",
+    },
+    "chat.legal": {
+      tr: "Resmî olmayan, bağımsız bir proje. Formula 1, FIA veya Formula One Management ile ilişkili değildir. F1, FORMULA 1 ve ilgili işaretler Formula One Licensing B.V.'nin ticari markalarıdır. Veri kaynakları kendi lisanslarına tabidir (bkz. README).",
+      en: "Unofficial, independent project. Not affiliated with Formula 1, FIA, or Formula One Management. F1, FORMULA 1, and related marks are trademarks of Formula One Licensing B.V. Data sources carry their own terms (see README).",
+    },
+    "ai.title": { tr: "AI sağlayıcı ve model", en: "AI provider & model" },
+    "ai.presets": { tr: "Hızlı seçim", en: "Quick presets" },
+    "ai.label": { tr: "Etiket", en: "Label" },
+    "ai.base": { tr: "Base URL", en: "Base URL" },
+    "ai.model": { tr: "Model", en: "Model" },
+    "ai.key": { tr: "API anahtarı", en: "API key" },
+    "ai.show": { tr: "Göster", en: "Show" },
+    "ai.hide": { tr: "Gizle", en: "Hide" },
+    "ai.save": { tr: "Kaydet", en: "Save" },
+    "ai.test": { tr: "Bağlantıyı test et", en: "Test connection" },
+    "ai.new": { tr: "+ Yeni", en: "+ New" },
+    "ai.del": { tr: "Sil", en: "Delete" },
+    "ai.close": { tr: "Kapat", en: "Close" },
+    "ai.saved_list": { tr: "Kayıtlı profiller", en: "Saved profiles" },
+    "ai.active": { tr: "Aktif", en: "Active" },
+    "ai.use": { tr: "Kullan", en: "Use" },
+    "ai.mode_edit": { tr: "Düzenleniyor", en: "Editing" },
+    "ai.mode_new": { tr: "Yeni profil", en: "New profile" },
+    "ai.note_cloud": {
+      tr: "Anahtar sunucuda saklanır (0600) ve tarayıcıya geri gönderilmez.",
+      en: "Stored locally on the server (0600) and never returned to the browser.",
+    },
+    "ai.note_local": {
+      tr: "Yerel sunucu (loopback): API anahtarı isteğe bağlıdır. Anahtar sunucuda saklanır (0600).",
+      en: "Local loopback server: API key is optional. Stored locally (0600).",
+    },
+    "welcome.weekends": { tr: "Hafta sonları", en: "Weekends" },
+    "archive.lap": { tr: "Tur", en: "Lap" },
+    "archive.readonly": { tr: "SALT OKUNUR", en: "READ-ONLY" },
+    "standings.season": { tr: "Sezon", en: "Season" },
+    "standings.refresh": { tr: "Yenile", en: "Refresh" },
+  };
+
+  function getLang() {
+    try {
+      var m = /[?&]lang=(tr|en)(?:&|$)/i.exec(location.search || "");
+      if (m) {
+        var ql = m[1].toLowerCase();
+        try { if (window.localStorage) localStorage.setItem(LANG_KEY, ql); } catch (e) {}
+        return ql;
+      }
+      if (window.localStorage) {
+        var saved = localStorage.getItem(LANG_KEY);
+        if (saved === "tr" || saved === "en") return saved;
+      }
+    } catch (e) {}
+    return "tr";
+  }
+
+  var _lang = getLang();
+
+  function trText(key, fallback) {
+    var entry = DICT[key];
+    if (!entry) return fallback != null ? fallback : key;
+    return entry[_lang] || entry.tr || (fallback != null ? fallback : key);
+  }
+
+  function applyI18n(root) {
+    var scope = root || document;
+    if (document.documentElement) document.documentElement.lang = _lang;
+    var apply = function (sel, fn) {
+      if (!scope.querySelectorAll) return;
+      var nodes = scope.querySelectorAll(sel);
+      for (var i = 0; i < nodes.length; i++) fn(nodes[i]);
+    };
+    apply("[data-i18n]", function (n) { n.textContent = trText(n.getAttribute("data-i18n"), n.textContent); });
+    apply("[data-i18n-placeholder]", function (n) { n.placeholder = trText(n.getAttribute("data-i18n-placeholder"), n.placeholder); });
+    apply("[data-i18n-title]", function (n) { n.title = trText(n.getAttribute("data-i18n-title"), n.title); });
+    apply("[data-i18n-aria]", function (n) { n.setAttribute("aria-label", trText(n.getAttribute("data-i18n-aria"), n.getAttribute("aria-label"))); });
+    // Keep cross-surface nav consistent on every page without extra markup.
+    var portKeys = { "8103": "nav.weekend", "8099": "nav.live", "8100": "nav.archive", "8101": "nav.standings" };
+    apply("header.shell nav.nav a[data-port]", function (a) {
+      var k = portKeys[a.getAttribute("data-port")];
+      if (k) a.textContent = trText(k, a.textContent);
+    });
+    var nb = document.getElementById ? document.getElementById("netbadge") : null;
+    if (nb) {
+      nb.textContent = trText("offline", "çevrimdışı");
+      nb.title = trText("offline.title", nb.title);
+    }
+    var lb = document.getElementById ? document.getElementById("langbtn") : null;
+    if (lb) {
+      lb.textContent = _lang === "en" ? "TR" : "EN";
+      lb.title = _lang === "en" ? "Türkçeye geç" : "Switch to English";
+      lb.setAttribute("aria-label", lb.title);
+    }
+  }
+
+  function setLang(next) {
+    var v = (String(next || "").toLowerCase() === "en") ? "en" : "tr";
+    _lang = v;
+    try { if (window.localStorage) localStorage.setItem(LANG_KEY, v); } catch (e) {}
+    applyI18n(document);
+    try {
+      if (typeof CustomEvent === "function" && document.dispatchEvent) {
+        document.dispatchEvent(new CustomEvent("f1:lang-changed", { detail: { lang: v } }));
+      }
+    } catch (e) {}
+    return v;
+  }
+
+  function langToggle() {
+    var shell = document.querySelector("header.shell");
+    if (!shell || !document.createElement || (document.getElementById && document.getElementById("langbtn"))) return;
+    var b = document.createElement("button");
+    b.type = "button";
+    b.id = "langbtn";
+    b.className = "langbtn";
+    b.onclick = function () { setLang(_lang === "en" ? "tr" : "en"); };
+    var end = shell.querySelector(".shell-end");
+    shell.insertBefore(b, end || null);
+    applyI18n(document);
+  }
+
   // ---- 1. cross-surface nav ----
 
   /* Each surface listens on its own port and is reached at its own origin, so
@@ -625,6 +773,10 @@
       return (v > 0 ? "+" : "") + v;
     },
 
+    lang: function () { return _lang; },
+    t: trText,
+    setLang: setLang,
+    applyI18n: applyI18n,
     surfaceUrl: surfaceUrl,
     /* Where a surface (plus an optional query string) lives, seen from here.
      * Exposed for surfaces that build links dynamically -- the welcome grid
@@ -726,6 +878,8 @@
     rewriteNav();
     hubReturn();
     netBadge();
+    langToggle();
+    applyI18n(document);
     registerSW();
     aiPanel();
     scopeChips();

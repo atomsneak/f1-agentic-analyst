@@ -411,6 +411,39 @@ async function nav() {
   await t("hubReturn: javascript: şeması reddedilir", () => {
     if (runHub("/f1/", "javascript:alert(1)", "x").length !== 0) throw new Error("unsafe şema geçti");
   });
+
+  await t("i18n: varsayılan TR, setLang('en') ve ?lang=en EN'e geçer", () => {
+    const storeMap = {};
+    const docEl = { lang: "tr" };
+    const win = {
+      localStorage: {
+        getItem: (k) => storeMap[k] || null,
+        setItem: (k, v) => { storeMap[k] = String(v); },
+      },
+    };
+    const doc = {
+      readyState: "complete",
+      documentElement: docEl,
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      getElementById: () => null,
+      addEventListener() {},
+    };
+    new Function("location", "document", "window", "navigator", src)(
+      { pathname: "/", search: "", protocol: "http:", hostname: "127.0.0.1" },
+      doc, win, {});
+    if (win.F1.lang() !== "tr") throw new Error("varsayılan dil tr değil: " + win.F1.lang());
+    if (win.F1.t("nav.live") !== "Canlı") throw new Error("TR çeviri yanlış");
+    win.F1.setLang("en");
+    if (win.F1.lang() !== "en" || docEl.lang !== "en") throw new Error("EN'e geçmedi");
+    if (win.F1.t("nav.live") !== "Live") throw new Error("EN çeviri yanlış");
+
+    const win2 = { localStorage: { getItem: () => null, setItem() {} } };
+    new Function("location", "document", "window", "navigator", src)(
+      { pathname: "/", search: "?lang=en", protocol: "http:", hostname: "127.0.0.1" },
+      doc, win2, {});
+    if (win2.F1.lang() !== "en") throw new Error("?lang=en çalışmadı");
+  });
 }
 
 // ------------------------------------------------------- 6. kolon sırası

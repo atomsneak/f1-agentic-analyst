@@ -505,3 +505,20 @@ body {
   .aiform { padding: 12px 12px 14px; }
   .aiactions button.ghost { margin-left: 0; }
 }
+
+/* ---------- compact TR/EN language toggle ---------- */
+.langbtn {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--dim);
+  border-radius: var(--r-sm);
+  padding: 3px 8px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .5px;
+  min-height: 26px;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+.langbtn:hover { border-color: #37506b; color: #fff; }
