@@ -38,6 +38,7 @@ server.py              live capture + the live surface's API (the only writer)
 archive.py             archive browser (read-only + chat)
 standings_app.py       championship standings surface (reads the cache, opens offline)
 welcome_app.py         race-weekend surface: weekend picker + session cards
+edge.py                optional `/f1` path-prefix -> port router (single-origin deploys only)
 weekend.py             one weekend, one calculation: card grid + briefing summary
 scope.py               scope resolver: which sessions enter the context (@shortcut + chips)
 chat_request.py        the single chat pipeline — both surfaces call this
@@ -63,6 +64,7 @@ tests/ui_test.js       browser-side behaviour tests (panel, keyboard, fetchJSON)
 tests/layout_test.js   layout measurement in a real browser (chrome-headless-shell)
 tests/test_pwa.py      manifest/precache/asset tests (no server needed)
 tests/test_weekend.py  weekend book + card state + summary tests
+tests/test_edge.py     path-prefix routing: prefix is stripped, SSE is not buffered
 tests/welcome_test.js  weekend surface behaviour tests (DOM mock)
 tests/test_scope.py    scope resolution (@shortcuts, chips, ambiguity)
 tests/test_ai_config.py provider profiles, no-secret-leak, precedence order
@@ -142,8 +144,9 @@ If you need to run it by hand: `./run.sh`, `./run.sh archive`, `./run.sh welcome
 
 ### Four surfaces, four ports
 
-Each surface is a separate process on its own port, at the root path. There is
-no path-prefix router in this build:
+Each surface is a separate process on its own port, at the root path. Nothing
+routes between them by default — `edge.py` is optional and only exists for
+single-origin deployments (see below):
 
 | Port | Surface |
 |---|---|
@@ -159,6 +162,53 @@ loop with the loop reading the feed. Separate processes make that impossible.
 `static/shell.js` is the only place that turns a port into a URL: every nav link
 declares `data-port` and the shell substitutes the host the page was served
 from, so the same markup works on `127.0.0.1` and on a LAN address.
+
+### Optional: single-origin edge (`edge.py`)
+
+If a tunnel in front of the app hands you **one** hostname, the four ports need a
+path prefix. `edge.py` is that and nothing else — a prefix table plus a relay:
+
+| Path | Port |
+|---|---|
+| `/f1/` | 8103 weekend (the landing page) |
+| `/f1/canli/` | 8099 live timing |
+| `/f1/arsiv/` | 8100 archive |
+| `/f1/puan/` | 8101 standings |
+
+It holds no state, no cache and no credentials, and **nothing is wired by
+default**: no surface imports it, no unit is installed by the repo. Losing the
+file cannot break the four surfaces, and running it is a deploy-time choice. It
+binds loopback only (`F1_EDGE_HOST`, default `127.0.0.1`, port `F1_EDGE_PORT`,
+default `8102`) because a second, unpoliced door to the same unauthenticated
+surfaces is exactly what the loopback rule exists to prevent.
+
+Two details are load-bearing rather than cosmetic:
+
+- The prefix is **stripped** before forwarding: the archive sees
+  `/api/races`, not `/f1/arsiv/api/races`. Get this wrong and the page still
+  renders while every data request 404s — which is what `tests/test_edge.py`
+  pins down.
+- `text/event-stream` is relayed in 4 KB chunks and flushed; buffering it would
+  turn the live stream into one late blob. The upstream timeout is 360 s on
+  purpose: a thinking model can take 175 s, and `analysis.py` allows 300 s. An
+  edge that gives up before its upstream does not produce a clean error, it
+  produces an HTML error page that the client tries to parse as JSON.
+
+**Deployment lesson.** A `systemd` unit pointing at a file that no longer exists
+is not an obvious failure: the already-running process keeps serving from memory,
+`systemctl` still says `active (running)`, and the breakage only surfaces on the
+next restart. Keep the unit's start rate limited so a missing file fails loudly
+once instead of looping every 5 s:
+
+```ini
+[Unit]
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+ExecStartPre=/usr/bin/test -f /path/to/f1-agentic-analyst/edge.py
+RestartPreventExitStatus=2
+```
 
 ## Mobile layout (<=640px)
 
@@ -516,9 +566,11 @@ the two ends of the gauge would be eaten on the phone home screen.
 
 ## Running it locally only
 
-This build is **loopback-only by design**. There is no tunnel, no mesh VPN, no
-reverse-proxy integration and no path-prefix router in the repository: the four
-surfaces bind to `127.0.0.1` and are reached at their own ports.
+This build is **loopback-only by design**. There is no tunnel and no mesh VPN in
+the repository, and no reverse proxy is wired up: the four surfaces bind to
+`127.0.0.1` and are reached at their own ports. The one exception is
+[`edge.py`](#optional-single-origin-edge-edgepy), an optional prefix router that
+is not started by default and binds loopback as well.
 
 | Surface | URL |
 |---|---|

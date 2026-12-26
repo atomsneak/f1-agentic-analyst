@@ -37,6 +37,7 @@ server.py              canlı yakalama + canlı arayüz API'si (tek yazar)
 archive.py             arşiv tarayıcısı (salt okunur + sohbet)
 standings_app.py       puan durumu yüzeyi (önbellekten okur, ağ yoksa da açılır)
 welcome_app.py         hafta sonu yüzeyi: hafta sonu seçimi + seans kartları
+edge.py                isteğe bağlı `/f1` yol öneki -> port yönlendirici (yalnız tek kökenli kurulum)
 weekend.py             bir hafta sonu, tek hesap: kart ızgarası + brifing özeti
 scope.py               kapsam çözücü: hangi seanslar bağlama girecek (@kısayol + çipler)
 chat_request.py        tek sohbet hattı — iki yüzey de burayı çağırır
@@ -62,6 +63,7 @@ tests/ui_test.js       tarayıcı tarafı davranış testleri (panel, klavye, fe
 tests/layout_test.js   gerçek tarayıcıda düzen ölçümü (chrome-headless-shell)
 tests/test_pwa.py      manifest/precache/kaynak testleri (sunucusuz)
 tests/test_weekend.py  hafta sonu defteri + kart durumu + özet testleri
+tests/test_edge.py     yol öneki yönlendirmesi: önek kırpılıyor mu, SSE ara belleğe alınmıyor mu
 tests/welcome_test.js  hafta sonu arayüzü davranış testleri (DOM taklidi)
 tests/test_scope.py    kapsam çözümü (@kısayollar, çipler, belirsizlik)
 tests/test_ai_config.py sağlayıcı profilleri, sır sızdırmama, öncelik sırası
@@ -141,8 +143,9 @@ Elle çalıştırmak gerekirse: `./run.sh`, `./run.sh archive`, `./run.sh welcom
 
 ### Dört yüzey, dört port
 
-Her yüzey kendi portunda, kök yolda ayrı bir süreçtir. Bu sürümde yol öneki
-yönlendiricisi yoktur:
+Her yüzey kendi portunda, kök yolda ayrı bir süreçtir. Varsayılan olarak
+aralarında bir yönlendirici yoktur — `edge.py` isteğe bağlıdır ve yalnız tek
+kökenli kurulumlar içindir (aşağıya bakın):
 
 | Port | Yüzey |
 |---|---|
@@ -158,6 +161,53 @@ aynı event loop'u paylaşırdı. Ayrı süreçlerde bu imkânsız.
 `static/shell.js` portu URL'ye çeviren tek yer: her nav bağlantısı `data-port`
 bildirir, kabuk da sayfanın sunulduğu makine adını yerine koyar. Böylece aynı
 işaretleme hem `127.0.0.1`'de hem bir LAN adresinde çalışır.
+
+### İsteğe bağlı: tek kökenli kenar katmanı (`edge.py`)
+
+Önünüzdeki tünel size **tek** hostname veriyorsa, dört portun bir yol önekiyle
+ayrılması gerekir. `edge.py` tam olarak budur — bir önek tablosu ve bir aktarım:
+
+| Yol | Port |
+|---|---|
+| `/f1/` | 8103 hafta sonu (iniş sayfası) |
+| `/f1/canli/` | 8099 canlı timing |
+| `/f1/arsiv/` | 8100 arşiv |
+| `/f1/puan/` | 8101 puan durumu |
+
+Durum, önbellek ve kimlik bilgisi tutmaz; **varsayılan olarak hiçbir yere
+bağlanmaz**: hiçbir yüzey onu import etmez, repo bir systemd birimi kurmaz.
+Dosyanın kaybı dört yüzeyi bozamaz; çalıştırmak kurulum anındaki bir tercihtir.
+Yalnız loopback'e bağlanır (`F1_EDGE_HOST`, varsayılan `127.0.0.1`; port
+`F1_EDGE_PORT`, varsayılan `8102`), çünkü aynı kimlik doğrulamasız yüzeylere
+açılan ikinci ve denetimsiz bir kapı, loopback kuralının engellemek için var
+olduğu şeyin ta kendisidir.
+
+İki ayrıntı süs değil, taşıyıcı:
+
+- Önek iletmeden önce **kırpılır**: arşiv `/api/races` görür, `/f1/arsiv/api/races`
+  değil. Bu bozulursa sayfa yine açılır ama bütün veri istekleri 404 döner —
+  `tests/test_edge.py`'nin çakıldığı nokta tam olarak budur.
+- `text/event-stream` 4 KB'lik parçalarla ve `flush` ile aktarılır; ara belleğe
+  alınırsa canlı akış tek bir geç blob'a dönüşür. Üst akış zaman aşımı bilerek
+  360 sn: düşünen model 175 sn sürebiliyor, `analysis.py` 300 sn'ye izin veriyor.
+  Kendi üst akışından önce pes eden bir kenar katmanı temiz hata üretmez; istemcinin
+  JSON sanıp ayrıştırmaya çalıştığı bir HTML hata sayfası üretir.
+
+**Kurulum dersi.** Artık var olmayan bir dosyayı gösteren bir `systemd` birimi
+belli bir arıza değildir: çalışmakta olan süreç belleğinden hizmet vermeye devam
+eder, `systemctl` hâlâ `active (running)` der ve bozukluk ancak bir sonraki
+yeniden başlatmada ortaya çıkar. Birimin başlatma hızını sınırlayın ki eksik
+dosya 5 sn'de bir döngü yerine bir kez ve gürültülü şekilde düşsün:
+
+```ini
+[Unit]
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+ExecStartPre=/usr/bin/test -f /path/to/f1-agentic-analyst/edge.py
+RestartPreventExitStatus=2
+```
 
 ## Mobil yerleşim (<=640px)
 
@@ -514,9 +564,11 @@ göstergenin iki ucu telefon ana ekranında yenirdi.
 
 ## Yalnız yerelde çalıştırma
 
-Bu sürüm **tasarım gereği yalnız loopback'te** çalışır. Repoda tünel, mesh VPN,
-ters vekil entegrasyonu ya da yol öneki yönlendiricisi **yoktur**: dört yüzey
-`127.0.0.1`'e bağlanır ve kendi portlarından açılır.
+Bu sürüm **tasarım gereği yalnız loopback'te** çalışır. Repoda tünel ve mesh VPN
+yoktur; hiçbir ters vekil bağlanmış değildir: dört yüzey `127.0.0.1`'e bağlanır ve
+kendi portlarından açılır. Tek istisna, varsayılan olarak başlatılmayan ve o da
+loopback'e bağlanan isteğe bağlı önek yönlendiricisi
+[`edge.py`](#isteğe-bağlı-tek-kökenli-kenar-katmanı-edgepy).
 
 | Yüzey | Adres |
 |---|---|
