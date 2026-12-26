@@ -42,7 +42,7 @@ An optional single-origin router (`edge.py`, loopback `127.0.0.1:8102`) maps pat
 ## Key Capabilities
 
 - **One SQLite truth (`store.py`):** All SQL lives in one module; surfaces share identical MED8/TREND, sector, penalty, and points math (`analysis.py`, `points.py`, `penalties.py`, `weekend.py`).
-- **Evidence-first AI chat (`chat_request.py`):** Deterministic pre-routing, cross-session scope chips (`@fp1`, `@q`, `@all`), streamed SSE responses with thinking-token heartbeats, weekend card states in every briefing (`card_states_block`), and row traceability (`race_id` + frame timestamp bounds).
+- **Evidence-first AI chat (`chat_request.py`, `stint_analytics.py`):** Deterministic pre-routing, cross-session scope chips (`@fp1`, `@q`, `@all`), fuel-corrected Theil-Sen tyre degradation & pit-window rejoin projections, streamed SSE responses with thinking-token heartbeats, weekend card states in every briefing (`card_states_block`), and row traceability (`race_id` + frame timestamp bounds).
 - **BYO OpenAI-compatible provider (`ai_config.py`):** One-click presets (OpenAI, OpenRouter, Gemini, DeepSeek, Groq, Ollama, LM Studio), `+ New` profile creation, one-click active profile switching, keyless loopback support for local models, owner-only key storage (`0600`), SHA-256 fingerprint hints (`sha:…`), and error scrubbing.
 - **Security hardening:** `check_base_url()` + `safe_urlopen()` block non-HTTP schemes, cloud metadata endpoints, private ranges (unless opted in), and all HTTP `3xx` redirects. State-changing/probe routes enforce same-origin CSRF checks (`Sec-Fetch-Site` / `Origin`).
 - **Installable offline-first PWA (`pwa.py`):** Content-hashed service-worker cache names, relative manifests, and honest offline badges on all four surfaces.
@@ -100,7 +100,7 @@ Open **⚙ AI** in the Live or Archive chat header to add your provider:
 ## Testing
 
 ```bash
-# Python unit tests (226 tests, stdlib unittest, zero ResourceWarning)
+# Python unit tests (236 tests, stdlib unittest, zero ResourceWarning)
 .venv/bin/python -W error::ResourceWarning -m unittest discover -s tests -p 'test_*.py'
 
 # Browser-side JS logic tests (Node built-ins only, no npm install)

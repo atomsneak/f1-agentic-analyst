@@ -347,6 +347,9 @@
     margin-bottom:5px;padding-bottom:4px;border-bottom:1px dashed #26303d}
   .stripnote{margin-top:8px;padding:7px 9px;border-radius:var(--r-sm);
     background:#1a1710;border:1px solid var(--amber-dim);color:#e3cf8a;font-size:11.5px;line-height:1.5}
+  .degline{margin-top:8px;padding:6px 9px;border-radius:var(--r-sm);
+    background:var(--panel2);border:1px solid var(--line-soft);color:var(--dim);
+    font-family:var(--font-mono);font-size:10.5px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -389,6 +392,7 @@
         <div class="body">
           <div class="strip" id="strip"></div>
           <div class="legend" id="legend"></div>
+          <div class="degline" id="degline" hidden></div>
           <div class="stripnote" id="stripnote" hidden></div>
         </div>
       </div>
@@ -708,6 +712,26 @@ function renderStrip(){
   leg.innerHTML = COMPOUNDS.map(c=>`<span><i style="background:${
     c==="SOFT"?"#e10600":c==="MEDIUM"?"#f1c40f":c==="HARD"?"#d8dde3":c==="INTERMEDIATE"?"#2ecc71":"#3498db"
   }"></i>${c}</span>`).join("") + `<span><i style="background:#1e242e;box-shadow:0 0 0 1.5px #f1c40f"></i>pit turu</span>`;
+
+  const degEl = $("#degline");
+  if (degEl) {
+    const comps = (d.degradation && d.degradation.compounds) || {};
+    const keys = Object.keys(comps);
+    if (keys.length) {
+      const en = window.F1 && F1.lang && F1.lang() === "en";
+      const label = en ? "Tyre deg (fuel-corrected):" : "Aşınma (yakıt düzeltmeli):";
+      const unit = en ? "s/lap" : "sn/tur";
+      const parts = keys.map(k => {
+        const v = comps[k];
+        const sgn = v.median_deg >= 0 ? "+" : "";
+        return `${k} ${sgn}${Number(v.median_deg).toFixed(3)} ${unit} (${v.stints} stint)`;
+      });
+      degEl.textContent = `${label} ${parts.join(" · ")}`;
+      degEl.hidden = false;
+    } else {
+      degEl.hidden = true;
+    }
+  }
 }
 
 /* ---------- chips ---------- */

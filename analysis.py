@@ -787,6 +787,17 @@ def context_text(s, p: dict | None = None):
     bl = best_lap_block(s)
     if bl:
         out.extend(bl)
+    try:
+        import stint_analytics as _sa
+        if s.get("race_id"):
+            deg_blk = _sa.degradation_block(int(s["race_id"]), total_laps=s.get("total"))
+            if deg_blk:
+                out.append(deg_blk)
+        pit_blk = _sa.pit_window_block(s)
+        if pit_blk:
+            out.append(pit_blk)
+    except Exception:
+        pass
     if s.get("rc"):
         out.append("RACE CONTROL (last 12):")
         for m in s["rc"][-12:]:

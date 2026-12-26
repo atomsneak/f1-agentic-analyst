@@ -170,6 +170,13 @@ def build_series(rid: int) -> dict:
                        for num, h in times.items()}
 
     total = race.get("total_laps") or last_lap
+    degradation = None
+    try:
+        import stint_analytics
+        deg_meta = {d["num"]: {"code": d["code"], "stints": d["stints"]} for d in drivers}
+        degradation = stint_analytics.stint_degradation(times, deg_meta, total_laps=total)
+    except Exception:
+        degradation = None
     return {
         "race": race,
         "laps": lap_numbers,
@@ -179,6 +186,7 @@ def build_series(rid: int) -> dict:
         "lap_time_series": lap_time_series,
         "stored_gap": stored_gap,
         "pos_by_lap": pos,
+        "degradation": degradation,
         "sources": laps_meta,
         # What kind of session this is. The page uses it to relabel the tyre grid
         # and to stop calling the session counter a race lap.
