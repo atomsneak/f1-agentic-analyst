@@ -402,12 +402,13 @@
       var list = el("ailist");
       if (list) {
         list.innerHTML = state.profiles.map(function (p) {
-          var cur = (state.current && state.current.id === p.id) || (!state.current && p.is_default)
+          var isAct = !!(p.is_default || (a.source === "profile" && a.profile_id === p.id));
+          var cur = (state.current && state.current.id === p.id) || (!state.current && isAct)
             ? ' aria-current="true"' : "";
           var tag = p.has_key ? p.key_hint : (p.is_loopback ? "yerel · anahtarsız" : "anahtarsız");
-          var tail = p.is_default
-            ? '<span class="aibadge">Aktif</span>'
-            : '<button type="button" class="aiuse" data-use="' + p.id + '">Kullan</button>';
+          var tail = isAct
+            ? '<span class="aibadge">' + F1.esc(trText("ai.active", "Aktif")) + "</span>"
+            : '<button type="button" class="aiuse" data-use="' + p.id + '">' + F1.esc(trText("ai.use", "Kullan")) + "</button>";
           return '<li data-id="' + p.id + '"' + cur + ' title="Düzenlemek için tıkla">'
             + '<span class="aimeta"><span class="nm">' + F1.esc(p.label || p.model) + "</span>"
             + '<span class="tag">' + F1.esc(p.model) + " · " + F1.esc(tag) + "</span></span>"
