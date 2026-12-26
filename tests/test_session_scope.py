@@ -257,6 +257,10 @@ class BriefingTraceMetadataTest(unittest.TestCase):
     def _temp_db(self):
         import pathlib
         import tempfile
+        import analysis
+        import store
+        self.analysis = analysis
+        self.store = store
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         old = (store.DATA_DIR, store.DB_PATH)
@@ -270,6 +274,7 @@ class BriefingTraceMetadataTest(unittest.TestCase):
 
     def test_briefing_includes_race_id_and_frame_ts_bounds(self):
         self._temp_db()
+        store, analysis = self.store, self.analysis
         rid = store.upsert_race("trace-race", meeting="Demo GP", official="Demo Grand Prix",
                                 session="Race", year=2026,
                                 start_date="2026-11-01T19:00:00",
@@ -289,6 +294,7 @@ class BriefingTraceMetadataTest(unittest.TestCase):
 
     def test_empty_or_missing_ts_does_not_raise(self):
         self._temp_db()
+        store, analysis = self.store, self.analysis
         rid = store.upsert_race("no-ts", meeting="Demo GP", session="Race", year=2026,
                                 start_date="2026-11-01T19:00:00", meeting_key=91)
         self.assertEqual(store.frame_ts_bounds(rid), (None, None))
