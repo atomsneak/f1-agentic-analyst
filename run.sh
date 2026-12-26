@@ -8,6 +8,7 @@
 #   ./run.sh archive    -> http://127.0.0.1:8100   past-race analysis (read-only)
 #   ./run.sh standings  -> http://127.0.0.1:8101   championship standings (cached, offline)
 #   ./run.sh backfill   -> tools/backfill_openf1.py (add --list, --race-id, --phase)
+#   ./run.sh backtest   -> tools/backtest_deg.py (frozen-clock tyre deg backtest)
 #   ./run.sh test       -> unit tests + real-DB smoke test
 #
 # Normally you don't start these by hand: systemd user units keep both surfaces
@@ -96,5 +97,6 @@ case "${1:-live}" in
     fi
     exec .venv/bin/python tests/smoke_real_db.py --welcome ;;
   backfill) shift; exec .venv/bin/python tools/backfill_openf1.py "$@" ;;
-  *) echo "kullanım: $0 [setup|all [--edge]|live|archive|standings|welcome|test|backfill ...]" >&2; exit 2 ;;
+  backtest) shift; exec .venv/bin/python tools/backtest_deg.py "$@" ;;
+  *) echo "kullanım: $0 [setup|all [--edge]|live|archive|standings|welcome|test|backfill|backtest ...]" >&2; exit 2 ;;
 esac

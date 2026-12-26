@@ -177,6 +177,12 @@ def build_series(rid: int) -> dict:
         degradation = stint_analytics.stint_degradation(times, deg_meta, total_laps=total)
     except Exception:
         degradation = None
+    track = None
+    try:
+        import track_map
+        track = track_map.circuit_outline(race.get("meeting") or "")
+    except Exception:
+        track = None
     return {
         "race": race,
         "laps": lap_numbers,
@@ -187,6 +193,7 @@ def build_series(rid: int) -> dict:
         "stored_gap": stored_gap,
         "pos_by_lap": pos,
         "degradation": degradation,
+        "track": track,
         "sources": laps_meta,
         # What kind of session this is. The page uses it to relabel the tyre grid
         # and to stop calling the session counter a race lap.

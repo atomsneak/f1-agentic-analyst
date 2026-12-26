@@ -796,6 +796,9 @@ def context_text(s, p: dict | None = None):
         pit_blk = _sa.pit_window_block(s)
         if pit_blk:
             out.append(pit_blk)
+        qp_blk = _sa.qualifying_proj_block(s)
+        if qp_blk:
+            out.append(qp_blk)
     except Exception:
         pass
     if s.get("rc"):

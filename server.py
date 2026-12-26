@@ -820,6 +820,17 @@ def snapshot():
         snap["standings"] = provisional_view(snap)
     except Exception as e:
         snap["standings"] = {"provisional": None, "reason": f"hesaplanamadı: {e}"[:200]}
+    try:
+        import track_map as _tm
+        snap["track_map"] = _tm.estimate_positions(snap)
+    except Exception:
+        pass
+    try:
+        if (snap.get("session_type") or {}).get("is_qualifying"):
+            import stint_analytics as _sa
+            snap["q_proj"] = _sa.qualifying_projection(snap.get("rows") or [], session_phase=snap.get("session"))
+    except Exception:
+        pass
     return snap
 
 
@@ -1079,6 +1090,12 @@ async def index():
 @app.get("/api/state")
 async def api_state():
     return JSONResponse(snapshot())
+
+
+@app.get("/api/track")
+async def api_track():
+    import track_map
+    return JSONResponse(track_map.estimate_positions(snapshot()))
 
 
 @app.get("/api/stream")

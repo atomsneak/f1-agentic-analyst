@@ -276,3 +276,105 @@ def pit_window_block(snap: dict, *, pit_loss: float = DEFAULT_PIT_LOSS) -> str:
         f"PİT PENCERESİ (yeşil bayrak varsayımı={pit_loss:.0f} sn, SC/VSC altında daha düşüktür): "
         + " · ".join(parts)
     )
+
+
+def _sec_float(v: Any) -> float | None:
+    if isinstance(v, (int, float)) and v > 0:
+        return float(v)
+    return None
+
+
+def qualifying_projection(rows: list[dict], *, session_phase: str | None = None) -> list[dict[str, Any]]:
+    """Project qualifying push-lap times from current splits + personal-best remaining sectors."""
+    if not rows:
+        return []
+    fb: list[float | None] = [None, None, None]
+    for r in rows:
+        for i, keys in enumerate((("bs1", "s1"), ("bs2", "s2"), ("bs3", "s3"))):
+            for k in keys:
+                val = _sec_float(r.get(k))
+                if val is not None and (fb[i] is None or val < fb[i]):
+                    fb[i] = val
+
+    out: list[dict[str, Any]] = []
+    for r in rows:
+        code = r.get("code")
+        if not code:
+            continue
+        cur = [_sec_float(r.get("s1")), _sec_float(r.get("s2")), _sec_float(r.get("s3"))]
+        bst = [_sec_float(r.get("bs1")), _sec_float(r.get("bs2")), _sec_float(r.get("bs3"))]
+        best_lap = _sec_float(r.get("best"))
+        if cur[0] is None and cur[1] is None:
+            continue
+        parts: list[float] = []
+        approx = False
+        ok = True
+        for i in range(3):
+            if cur[i] is not None:
+                parts.append(cur[i])
+            elif bst[i] is not None:
+                parts.append(bst[i])
+            elif fb[i] is not None:
+                parts.append(fb[i])
+                approx = True
+            else:
+                ok = False
+                break
+        if not ok:
+            continue
+        proj = sum(parts)
+        if best_lap is not None and proj > best_lap * OUTLIER_HIGH_RATIO:
+            continue
+        eff = min(best_lap, proj) if best_lap is not None else proj
+        out.append({
+            "code": str(code),
+            "pos": int(r.get("pos") or 99),
+            "proj_time": round(proj, 3),
+            "best": round(best_lap, 3) if best_lap is not None else None,
+            "delta": round(proj - best_lap, 3) if best_lap is not None else None,
+            "eff": eff,
+            "approx": approx,
+        })
+
+    if not out:
+        return []
+    phase = (session_phase or "").upper()
+    cutoff = 10 if "Q2" in phase or "SQ2" in phase else (0 if ("Q3" in phase or "SQ3" in phase) else 15)
+    out.sort(key=lambda x: (x["eff"], x["pos"]))
+    res: list[dict[str, Any]] = []
+    for idx, item in enumerate(out, 1):
+        res.append({
+            "code": item["code"],
+            "pos": item["pos"],
+            "proj_pos": idx,
+            "proj_time": item["proj_time"],
+            "best": item["best"],
+            "delta": item["delta"],
+            "approx": item["approx"],
+            "at_risk": bool(cutoff and idx > cutoff),
+        })
+    return res
+
+
+def _fmt_lap(sec: float) -> str:
+    m = int(sec // 60)
+    rem = sec - m * 60
+    return f"{m}:{rem:06.3f}" if m else f"{rem:.3f}"
+
+
+def qualifying_proj_block(snap: dict) -> str:
+    """Compact deterministic qualifying projection block for the LLM briefing."""
+    stype = snap.get("session_type") or points.session_type(snap.get("session"))
+    if not stype.get("is_qualifying"):
+        return ""
+    projs = qualifying_projection(snap.get("rows") or [], session_phase=snap.get("phase") or snap.get("session"))
+    if not projs:
+        return ""
+    parts = []
+    for p in projs[:12]:
+        dtxt = f", {p['delta']:+.3f}s" if p["delta"] is not None else ""
+        approx = "≈" if p["approx"] else ""
+        risk = " [RİSK]" if p["at_risk"] else ""
+        parts.append(f"{p['code']} P{p['proj_pos']} ({approx}{_fmt_lap(p['proj_time'])}{dtxt}){risk}")
+    return "SIRALAMA PROJEKSİYONU (PROJ): " + " · ".join(parts)
+

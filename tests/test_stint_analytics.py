@@ -159,6 +159,44 @@ class IntegrationTest(unittest.TestCase):
         self.assertIn("degradation", series)
         self.assertIn("MEDIUM", series["degradation"]["compounds"])
         self.assertGreaterEqual(len(series["degradation"]["stints"]), 2)
+        self.assertIn("track", series)
+
+
+class QualifyingProjectionTest(unittest.TestCase):
+    def test_push_lap_projection_and_knockout_flag(self):
+        rows = [
+            {"code": "VER", "pos": 1, "best": 80.0, "s1": 24.8, "s2": None, "s3": None,
+             "bs1": 25.0, "bs2": 31.0, "bs3": 24.0},
+            {"code": "NOR", "pos": 2, "best": 80.2, "s1": 25.1, "s2": 31.2, "s3": None,
+             "bs1": 25.1, "bs2": 31.1, "bs3": 24.0},
+            {"code": "OUT", "pos": 3, "best": 80.0, "s1": 35.0, "s2": None, "s3": None,
+             "bs1": 25.0, "bs2": 31.0, "bs3": 24.0},  # slow out-lap -> skipped
+        ]
+        projs = sa.qualifying_projection(rows, session_phase="Q1")
+        codes = [p["code"] for p in projs]
+        self.assertEqual(codes, ["VER", "NOR"])
+        self.assertAlmostEqual(projs[0]["proj_time"], 79.8, places=3)
+        self.assertAlmostEqual(projs[0]["delta"], -0.2, places=3)
+        self.assertFalse(projs[0]["at_risk"])
+        blk = sa.qualifying_proj_block({"session": "Qualifying", "rows": rows})
+        self.assertIn("SIRALAMA PROJEKSİYONU", blk)
+        self.assertIn("VER P1", blk)
+        self.assertEqual(sa.qualifying_proj_block({"session": "Race", "rows": rows}), "")
+
+
+class BacktestTest(unittest.TestCase):
+    def test_frozen_clock_backtest_scores_post_freeze_laps(self):
+        import sys
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
+        import backtest_deg
+
+        # True linear stint: 80.0 + 0.05 * lap over 30 laps
+        times = {"1": {lap: 80.0 + 0.05 * lap for lap in range(1, 31)}}
+        meta = {"1": {"code": "VER", "stints": [{"compound": "MEDIUM", "laps": 30}]}}
+        rows = backtest_deg.run_backtest(times, meta, freezes=(10, 20), total_laps=50)
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0]["scored"], 1)
+        self.assertLess(rows[0]["mae"], 0.05)
 
 
 if __name__ == "__main__":
