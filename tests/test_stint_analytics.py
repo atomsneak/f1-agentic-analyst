@@ -11,7 +11,6 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import analysis  # noqa: E402
-import archive  # noqa: E402
 import stint_analytics as sa  # noqa: E402
 import store  # noqa: E402
 
@@ -120,6 +119,7 @@ class IntegrationTest(unittest.TestCase):
 
     def test_context_text_and_archive_series_include_degradation_and_pit_window(self):
         self._temp_db()
+        import archive
         rid = store.upsert_race("deg-race", meeting="Demo GP", official="Demo GP",
                                 session="Race", year=2026,
                                 start_date="2026-11-01T14:00:00",
