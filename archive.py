@@ -203,7 +203,7 @@ ai_config.install(app)
 
 @app.get("/", response_class=HTMLResponse)
 async def index():
-    return (HERE / "archive.html").read_text(encoding="utf-8")
+    return pwa.render_page(HERE / "archive.html")
 
 
 @app.get("/api/scope")

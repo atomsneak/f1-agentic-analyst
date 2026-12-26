@@ -190,5 +190,36 @@ class TestShellJS(unittest.TestCase):
         self.assertIn("netbadge", src)
 
 
+class TestHubConfig(unittest.TestCase):
+    def tearDown(self):
+        import os
+        os.environ.pop("F1_HUB_URL", None)
+        os.environ.pop("F1_HUB_LABEL", None)
+
+    def test_empty_env_leaves_html_unchanged(self):
+        import os
+        os.environ.pop("F1_HUB_URL", None)
+        page = HERE / "welcome.html"
+        self.assertEqual(pwa.hub_config(), ("", ""))
+        self.assertEqual(pwa.render_page(page), page.read_text(encoding="utf-8"))
+
+    def test_valid_hub_url_injects_meta_and_bumps_cache_version(self):
+        import os
+        os.environ.pop("F1_HUB_URL", None)
+        base_ver = pwa._content_version("welcome")
+        os.environ["F1_HUB_URL"] = "/"
+        os.environ["F1_HUB_LABEL"] = "Kart merkezi"
+        rendered = pwa.render_page(HERE / "welcome.html")
+        self.assertIn('<meta name="f1-hub-url" content="/">', rendered)
+        self.assertIn('<meta name="f1-hub-label" content="Kart merkezi">', rendered)
+        self.assertNotEqual(pwa._content_version("welcome"), base_ver)
+
+    def test_unsafe_hub_schemes_are_ignored(self):
+        import os
+        for bad in ("javascript:alert(1)", "//evil.example/", "data:text/html,x"):
+            os.environ["F1_HUB_URL"] = bad
+            self.assertEqual(pwa.hub_config(), ("", ""), bad)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -41,24 +41,25 @@
     }
   }
 
-  /* Kart merkezine dönüş.
+  /* Optional return link to an outer hub/portal.
    *
-   * f1-dash kendi başına da açılıyor (127.0.0.1:8099 gibi); orada "/" f1'in
-   * kendi köküdür, hub değil. Bu yüzden bağlantı yalnız usage kökeninin
-   * ALTINDA, yani /f1 ile başlayan bir yolda eklenir — o tek durumda "/"
-   * kart merkezini gösterir.
-   *
-   * Dört yüzeyin dördü de bu dosyayı yüklediği için tek yerden geliyor;
-   * her HTML'e ayrı ayrı eklemek dördünün ayrışmasına açık olurdu. */
+   * Standalone installs emit no `f1-hub-url` meta tag, so nothing is injected
+   * (no broken link to "/"). When an operator sets `F1_HUB_URL`, `pwa.render_page`
+   * adds the meta tags and this renders the home button once for all four surfaces. */
   function hubReturn() {
-    if (!/^\/f1(\/|$)/.test(location.pathname)) return;
+    var metaUrl = document.querySelector('meta[name="f1-hub-url"]');
+    var href = metaUrl ? String(metaUrl.getAttribute("content") || "").trim() : "";
+    if (!href || !/^(\/(?!\/)|https?:\/\/)/.test(href)) return;
+    if (href === "/" && (location.pathname === "/" || location.pathname === "")) return;
+    var metaLabel = document.querySelector('meta[name="f1-hub-label"]');
+    var label = (metaLabel && String(metaLabel.getAttribute("content") || "").trim()) || "Ana sayfa";
     var nav = document.querySelector("header.shell nav.nav");
     if (!nav || nav.querySelector("a[data-hub]")) return;
     var a = document.createElement("a");
-    a.href = "/";
+    a.href = href;
     a.setAttribute("data-hub", "");
-    a.title = "Kart merkezi";
-    a.setAttribute("aria-label", "Kart merkezi");
+    a.title = label;
+    a.setAttribute("aria-label", label);
     a.textContent = "⌂";
     a.style.cssText = "font-size:15px;line-height:1;padding-left:9px;padding-right:9px";
     nav.insertBefore(a, nav.firstChild);

@@ -39,7 +39,9 @@ What is cached, and what deliberately is not:
 from __future__ import annotations
 
 import hashlib
+import html as _html
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -73,6 +75,37 @@ SURFACE_PAGES = {
 }
 
 
+def hub_config() -> tuple[str, str]:
+    """Optional external hub link from env (`F1_HUB_URL`, `F1_HUB_LABEL`).
+
+    Only root-relative paths (not protocol-relative `//`) or http(s) URLs are
+    accepted. Empty means standalone mode: no hub link is emitted.
+    """
+    url = (os.environ.get("F1_HUB_URL") or "").strip()
+    if not url:
+        return "", ""
+    if not ((url.startswith("/") and not url.startswith("//"))
+            or url.startswith(("http://", "https://"))):
+        return "", ""
+    label = (os.environ.get("F1_HUB_LABEL") or "").strip() or "Ana sayfa"
+    return url, label
+
+
+def render_page(path: Path) -> str:
+    """Read a surface HTML page, injecting optional hub meta tags when configured."""
+    text = path.read_text(encoding="utf-8")
+    url, label = hub_config()
+    if not url:
+        return text
+    tags = (
+        f'<meta name="f1-hub-url" content="{_html.escape(url, quote=True)}">\n'
+        f'<meta name="f1-hub-label" content="{_html.escape(label, quote=True)}">\n'
+    )
+    if "</head>" in text:
+        return text.replace("</head>", tags + "</head>", 1)
+    return text
+
+
 def _content_version(surface: str | None = None) -> str:
     """Cache name derived from the bytes that actually get cached.
 
@@ -84,6 +117,9 @@ def _content_version(surface: str | None = None) -> str:
     h = hashlib.sha256()
     if surface:
         h.update(("surface:" + surface).encode())
+    hub_url, hub_label = hub_config()
+    if hub_url:
+        h.update(f"hub:{hub_url}|{hub_label}".encode("utf-8"))
     for rel in PRECACHE:
         if rel in _ROUTE_SERVED:
             continue

@@ -366,6 +366,51 @@ async function nav() {
     if (!h[1].includes("192.0.2.10:8099")) throw new Error(h[1]);
     if (!h[0].includes("192.0.2.10:8103")) throw new Error(h[0]);
   });
+
+  function runHub(pathname, metaUrl, metaLabel) {
+    const inserted = [];
+    const nav = {
+      firstChild: null,
+      querySelector: () => null,
+      insertBefore(el) { inserted.push(el); },
+    };
+    const doc = {
+      readyState: "complete",
+      querySelector(sel) {
+        if (sel === 'meta[name="f1-hub-url"]') return metaUrl != null ? { getAttribute: () => metaUrl } : null;
+        if (sel === 'meta[name="f1-hub-label"]') return metaLabel != null ? { getAttribute: () => metaLabel } : null;
+        if (sel === "header.shell nav.nav") return nav;
+        return null;
+      },
+      querySelectorAll: () => [],
+      getElementById: () => null,
+      createElement: () => ({ attrs: {}, style: {}, setAttribute(k, v) { this.attrs[k] = v; } }),
+      addEventListener() {},
+    };
+    new Function("location", "document", "window", "navigator", src)(
+      { pathname, protocol: "https:", hostname: "usage.example.com" },
+      doc, {}, {});
+    return inserted;
+  }
+
+  await t("hubReturn: meta yoksa /f1/canli/ altında bile link üretmez", () => {
+    if (runHub("/f1/canli/", null, null).length !== 0) throw new Error("meta yokken link eklendi");
+  });
+  await t("hubReturn: href='/' iken kök yolda self-link üretmez", () => {
+    if (runHub("/", "/", "Kart merkezi").length !== 0) throw new Error("kök yolda self-link eklendi");
+  });
+  await t("hubReturn: meta='/' ve alt yolda etiketle birlikte link üretir", () => {
+    const got = runHub("/f1/canli/", "/", "Kart merkezi");
+    if (got.length !== 1) throw new Error("link eklenmedi");
+    if (got[0].href !== "/" || got[0].title !== "Kart merkezi") throw new Error(JSON.stringify(got[0]));
+  });
+  await t("hubReturn: tam https URL kök yolda da link üretir", () => {
+    const got = runHub("/", "https://hub.example/", "Hub");
+    if (got.length !== 1 || got[0].href !== "https://hub.example/") throw new Error("https hub linki yok");
+  });
+  await t("hubReturn: javascript: şeması reddedilir", () => {
+    if (runHub("/f1/", "javascript:alert(1)", "x").length !== 0) throw new Error("unsafe şema geçti");
+  });
 }
 
 // ------------------------------------------------------- 6. kolon sırası

@@ -98,7 +98,7 @@ def _gap(rows: list[dict]) -> int | None:
 
 @app.get("/", response_class=HTMLResponse)
 async def index():
-    return (HERE / "standings.html").read_text(encoding="utf-8")
+    return pwa.render_page(HERE / "standings.html")
 
 
 @app.get("/api/standings")

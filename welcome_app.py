@@ -60,7 +60,7 @@ STANDINGS_PORT = os.environ.get("F1_STANDINGS_PORT", "8101")
 
 @app.get("/", response_class=HTMLResponse)
 async def index():
-    return (HERE / "welcome.html").read_text(encoding="utf-8")
+    return pwa.render_page(HERE / "welcome.html")
 
 
 def _weekend_summary(rid: int, *, rows: list[dict] | None = None) -> dict | None:
