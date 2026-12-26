@@ -1,31 +1,31 @@
 ---
 name: Feature / enhancement
-about: Yeni davranış veya mevcut davranışın iyileştirilmesi
+about: New behavior or an improvement to existing behavior
 title: ''
 labels: enhancement
 assignees: ''
 ---
 
-## İstek
+## Request
 
-<!-- Ne olsun. Tek paragraf. -->
+<!-- What should happen. One short paragraph. -->
 
-## Şu an ne oluyor
+## Current behavior
 
-<!-- Mevcut davranış. Hangi dosya/fonksiyon üretiyor — biliyorsan yaz. -->
+<!-- What happens today. Name the file/function if known. -->
 
-## Neden
+## Why
 
-<!-- Hangi gerçek kullanıcı sorusu bugün cevaplanamıyor? Somut örnek ver. -->
+<!-- Which real user question cannot be answered today? Give a concrete example. -->
 
-## Öneri
+## Proposed minimal change
 
-<!-- En küçük dokunuş. "Her şeyi yeniden yaz" bir öneri değil. -->
+<!-- Smallest clean change. "Rewrite everything" is not a proposal. -->
 
-## Boyut / maliyet etkisi
+## Size / cost impact
 
-<!-- Briefing karakteri, LLM çağrısı sayısı, disk. Ölçtüysen sayıyı yaz, ölçmediysen "ölçülmedi". -->
+<!-- Briefing characters, LLM calls, disk usage. State measured numbers or "not measured". -->
 
-## Kapsam
+## Scope
 
-<!-- Neye dokunulmayacak. -->
+<!-- What should remain untouched. -->

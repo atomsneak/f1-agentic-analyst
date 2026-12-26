@@ -1,55 +1,70 @@
-# Güvenlik politikası
+# Security Policy
 
-## Kapsam ve tehdit modeli
+## Scope and Threat Model
 
-F1 Agentic Analyst **local-first** çalışacak şekilde tasarlanmıştır: üç yüzey varsayılan
-olarak yalnız `127.0.0.1`'i dinler, dışarıya telemetri göndermez ve AI
-sağlayıcısını kullanıcı kendisi seçer.
+F1 Agentic Analyst is designed to be **local-first**: the four surfaces bind to
+`127.0.0.1` by default, send no telemetry, and let the user choose their own AI
+provider and key.
 
-Bu kapsam dışında kalan ve bu deponun sorumluluğunda **olmayan** durumlar:
+The following setups are **out of scope** and not guaranteed by this repository:
 
-- Uygulamayı kimlik doğrulaması olmadan internete açmak. Arayüzde oturum/şifre
-  katmanı yoktur; dışarıya açarsan bunu bir ters vekil (reverse proxy) ve
-  kimlik doğrulama arkasına almak senin sorumluluğundadır.
-- Çok kiracılı (multi-tenant) kullanım. Profil tablosu ve arşiv tek kullanıcı
-  içindir; aynı örneği birden çok kişiye açmak, o kişilerin birbirinin
-  sohbetlerini ve profil listesini görmesi demektir.
-- Sağlayıcının kendi tarafındaki veri işleme. Anahtar ve prompt, seçtiğin
-  sağlayıcıya gider; oradaki politika senin ile sağlayıcı arasındaki konudur.
+- Exposing the app directly to the internet without authentication. The UI has no
+  login or session layer; if you expose it externally, put it behind a reverse
+  proxy with authentication (for example Cloudflare Access or SSO).
+- Multi-tenant deployments. Provider profiles and the race archive are built for
+  a single user; sharing one instance exposes chats and profile metadata to all
+  visitors.
+- Third-party provider data handling. API keys and chat prompts are sent only to
+  the provider you configure; that provider's retention policy applies.
 
-## Anahtarların korunması
+## API Key Protection
 
-| Konu | Davranış |
+| Area | Behavior |
 |---|---|
-| Saklama | `data/f1dash.db`, dosya modu `0600` (anahtar yazıldıktan sonra uygulanır) |
-| Tarayıcıya dönüş | Asla. Yalnız `has_key` ve SHA-256 parmak izi (`sha:29b1d4`) |
-| Log'lar | Sağlayıcı hatası `scrub()` ile maskelenir; anahtar hiçbir satıra basılmaz |
-| Ortam değişkeni | `F1_AI_KEY` — istersen DB yerine kendi ortamında tut |
-| Silme | Profil silinince satır (ve anahtar) veritabanından silinir |
+| Storage | `data/f1dash.db`, tightened to mode `0600` (including `-wal`, `-shm`, and `data/` directory at `0700`) after saving a key |
+| Browser responses | Never returned. Only `has_key` and a short SHA-256 fingerprint (`sha:29b1d4`) are exposed |
+| Logs & errors | Provider error bodies pass through `ai_config.scrub()` before truncation and output |
+| Environment option | `F1_AI_KEY` — keep the key in your environment instead of SQLite if preferred |
+| Deletion | Deleting a profile removes the row (and key) from SQLite |
 
-Bir anahtarın sızdığını düşünüyorsan **önce onu sağlayıcı panelinden iptal et**;
-sızmış bir anahtar yanmış sayılır, dosyadan silmek yeterli değildir.
+If you believe a key has been exposed, **revoke it in your provider's dashboard
+first**; deleting the local file does not invalidate a leaked credential.
 
-## base_url doğrulaması (SSRF)
+## SSRF Protection & Redirect Blocking
 
-`base_url` kullanıcı girdisidir ve sunucu o URL'ye istek atar. `ai_config.check_base_url()`
-her kaydetme ve "bağlantıyı test et" çağrısında çalışır ve şunları reddeder:
+`base_url` is user-supplied input that the server fetches. Both
+`ai_config.check_base_url()` and `ai_config.safe_urlopen()` enforce:
 
-- `http`/`https` dışındaki tüm şemalar (`file://`, `ftp://`, `gopher://`, …)
-- bulut meta veri uç noktaları (`169.254.169.254`, `metadata.google.internal`) — her zaman
-- link-local, multicast, reserved ve unspecified IP aralıkları — her zaman
-- RFC1918 özel ağ adresleri — `F1_AI_ALLOW_PRIVATE=1` verilmedikçe
+- Only `http://` and `https://` schemes (`file://`, `ftp://`, `gopher://`, etc. are rejected)
+- Cloud metadata endpoints (`169.254.169.254`, `metadata.google.internal`, `metadata`, `instance-data`) are always refused
+- Link-local, multicast, reserved, and unspecified IP ranges are always refused
+- RFC1918 private networks are refused unless `F1_AI_ALLOW_PRIVATE=1` is explicitly set
+- **All HTTP 3xx redirects are blocked** (`_NoRedirectHandler`), closing redirect-based SSRF bypasses and preventing `Authorization: Bearer` headers from leaking to another host
 
-Loopback (`127.0.0.1`, `localhost`) bilerek serbesttir: yerel Ollama/llama.cpp
-çalıştırmak bu projenin olağan kurulumudur.
+Loopback (`127.0.0.1`, `localhost`) is intentionally allowed so local Ollama,
+llama.cpp, or LM Studio servers work out of the box.
 
-Kontrol hem URL'deki düz IP'ye hem de hostname'in çözüldüğü adreslere bakılarak
-yapılır. DNS rebinding'e karşı tam koruma sağlamaz; bu yüzden arayüzü güvenilmeyen
-kullanıcılara açmayın.
+## Localhost CSRF / Origin Protection
 
-## Sır bildirimi
+State-changing and probe endpoints enforce same-origin validation via
+`ai_config.require_same_origin`:
 
-Gerçek bir sızıntı bulduysan lütfen **kamuya açık issue açma**. Depo sahibine
-GitHub üzerinden özel mesaj ya da GitHub'ın *Report a vulnerability* (Security →
-Advisories) akışıyla bildir. Anahtar sızıntılarında lütfen sızmış değeri mesaja
-yazma; hangi dosya/satır olduğunu ve değerin **sha256** özetini yaz.
+- `POST /api/ai`, `POST /api/ai/default`, `DELETE /api/ai`, `POST /api/ai/test`
+- `POST /api/chat`, `POST /api/chat/stream`, `DELETE /api/chat`, `POST /api/chat/import`
+- `POST /api/prefs`
+
+Browser requests carrying `Sec-Fetch-Site` other than `same-origin`/`none`, a
+foreign `Origin`, `Origin: null`, or a foreign `Referer` are rejected with HTTP
+`403`. `X-Forwarded-Host` is trusted **only** when the peer address is loopback
+(supporting single-origin reverse proxies such as `edge.py`). Additional origins
+can be allowlisted via `F1_ALLOWED_ORIGINS`. Non-browser clients without origin
+headers (`curl`, CLI scripts) remain permitted.
+
+## Reporting a Vulnerability
+
+Please **do not open a public issue** for a security vulnerability or secret leak.
+Use GitHub's private vulnerability reporting (*Security → Advisories → Report a
+vulnerability*) or contact the repository owner privately.
+
+If reporting a key leak, never include the raw credential — share the file path,
+line number, and a **SHA-256** digest instead.

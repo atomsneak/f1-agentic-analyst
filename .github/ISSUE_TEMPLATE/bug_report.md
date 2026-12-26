@@ -1,47 +1,47 @@
 ---
 name: Bug report
-about: Bir şey çalışmıyor — davranış yanlış
+about: Something is not working or behaving incorrectly
 title: ''
 labels: bug
 assignees: ''
 ---
 
-## Ne oluyor
+## What happens
 
-<!-- Tek cümle. Belirti, yorum değil. -->
+<!-- One sentence. Describe the symptom, not a theory. -->
 
-## Nasıl tekrarlanır
+## How to reproduce
 
-<!-- Kopyalanabilir komut. Hangi yüzey (8099/8100/8101/8103), hangi yarış/seans yüklü. -->
+<!-- Copy-pasteable command. Note which surface (8099/8100/8101/8103) and which race/session is loaded. -->
 
 ```bash
 
 ```
 
-## Beklenen / gerçek
+## Expected vs actual
 
 | | |
 |---|---|
-| Beklenen | |
-| Gerçek | |
+| Expected | |
+| Actual | |
 
-## Ham veriyle kontrol
+## Check against raw data
 
-<!-- Cevap "veri yok" diyorsa veri gerçekten yok mu? Cevap bir sayı veriyorsa doğru mu?
-     Doğru kaynak: data/f1dash.db (sqlite3 ile salt-okunur). Chat cevabı kanıt sayılmaz. -->
+<!-- If the answer says "no data", verify whether the row really is missing.
+     Source of truth: data/f1dash.db (read-only sqlite3). A chat answer is not evidence. -->
 
 ```bash
 sqlite3 -readonly data/f1dash.db "..."
 ```
 
-## Tekrarlanabilirlik
+## Reproducibility
 
-- [ ] Her seferinde oluyor (…/… koşu)
-- [ ] Aralıklı (…/… koşu)
-- [ ] Bir kez gördüm, tekrarlayamadım
+- [ ] Happens every time (…/… runs)
+- [ ] Intermittent (…/… runs)
+- [ ] Seen once, could not reproduce
 
-<!-- Aralıklıysa kaç koşuda kaç kez — "aralıklı" tek başına bilgi değil. -->
+<!-- If intermittent, report the hit rate — "intermittent" alone is not actionable. -->
 
-## Kapsam
+## Scope
 
-<!-- Neyin dokunulmaması gerekiyor? Veri mi, kart API'si mi, sadece sunum mu? -->
+<!-- What should NOT be touched? Raw data, card API, or presentation only? -->
