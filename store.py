@@ -374,6 +374,20 @@ def frame_row(rid: int, lap: int | None = None) -> dict | None:
             "source": fr["source"] or SOURCE_LIVE, "missing": missing}
 
 
+def frame_ts_bounds(rid: int) -> tuple[str | None, str | None]:
+    """Earliest and latest non-empty frame timestamps for one race."""
+    try:
+        with db() as c:
+            row = c.execute(
+                "SELECT MIN(ts), MAX(ts) FROM frames "
+                "WHERE race_id=? AND ts IS NOT NULL AND ts != ''",
+                (int(rid),),
+            ).fetchone()
+        return (row[0], row[1]) if row else (None, None)
+    except Exception:
+        return None, None
+
+
 def put_frame(rid: int, lap: int, snap: dict, *, source: str = SOURCE_LIVE,
               ts: str | None = None, missing: list[str] | None = None,
               overwrite: bool = True) -> None:

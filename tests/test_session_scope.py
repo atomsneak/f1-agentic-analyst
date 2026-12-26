@@ -251,5 +251,51 @@ class SectorShapes(unittest.TestCase):
         self.assertEqual(got[0]["Value"], "lap2-s1")
 
 
+class BriefingTraceMetadataTest(unittest.TestCase):
+    """Issue #4: briefing must expose race_id and frame timestamp bounds."""
+
+    def _temp_db(self):
+        import pathlib
+        import tempfile
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        old = (store.DATA_DIR, store.DB_PATH)
+        store.DATA_DIR = pathlib.Path(tmp.name)
+        store.DB_PATH = os.path.join(tmp.name, "trace.db")
+        self.addCleanup(lambda: setattr(store, "DATA_DIR", old[0]))
+        self.addCleanup(lambda: setattr(store, "DB_PATH", old[1]))
+        store.init_db()
+        analysis._pos_memo.clear()
+        self.addCleanup(analysis._pos_memo.clear)
+
+    def test_briefing_includes_race_id_and_frame_ts_bounds(self):
+        self._temp_db()
+        rid = store.upsert_race("trace-race", meeting="Demo GP", official="Demo Grand Prix",
+                                session="Race", year=2026,
+                                start_date="2026-11-01T19:00:00",
+                                end_date="2026-11-01T21:00:00", meeting_key=90)
+        for lap, ts, pos in ((1, "2026-11-01T20:00:01Z", 2), (2, "2026-11-01T20:01:30Z", 1)):
+            store.put_frame(rid, lap, {"rows": [{
+                "num": "16", "code": "LEC", "pos": pos, "gap": "LEADER", "int": "",
+                "laps": lap, "last": 80.0, "best": 80.0, "pit": 0,
+                "tyre": "SOFT", "tyre_age": lap, "team": "Ferrari"}]})
+            with store.db() as c:
+                c.execute("UPDATE frames SET ts=? WHERE race_id=? AND lap=?", (ts, rid, lap))
+
+        snap = analysis.archived_snapshot(rid, 2)
+        text = analysis.context_text(snap)
+        self.assertIn(f"race_id={rid}", text)
+        self.assertIn("kayıt aralığı: 2026-11-01T20:00:01Z … 2026-11-01T20:01:30Z", text)
+
+    def test_empty_or_missing_ts_does_not_raise(self):
+        self._temp_db()
+        rid = store.upsert_race("no-ts", meeting="Demo GP", session="Race", year=2026,
+                                start_date="2026-11-01T19:00:00", meeting_key=91)
+        self.assertEqual(store.frame_ts_bounds(rid), (None, None))
+        self.assertEqual(store.frame_ts_bounds(999999), (None, None))
+        self.assertIn(f"race_id={rid}", analysis._race_meta(rid))
+        self.assertEqual(analysis._race_meta(999999), "")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -308,6 +308,11 @@ def pos_block(snap: dict, max_chars: int = 4000) -> list[str]:
             "P2. Aralık dışına düşen tur yoktur, her tur bir aralığa girer) — bu blok varken "
             "'tur bazlı pozisyon kaydı yok' denmez. 'Stint 1'i kaçıncı bitirdi' = stintin son "
             "turunun aralık değeri; 'ne zaman 3.'lüğe düştü' = o aralığın başlangıç turu:")
+    ts_lo, ts_hi = store.frame_ts_bounds(int(rid))
+    if ts_lo:
+        ts_note = (f"kayıt aralığı: {ts_lo} … {ts_hi}"
+                   if ts_hi and ts_hi != ts_lo else f"kayıt zamanı: {ts_lo}")
+        head = head[:-1] + f" ({ts_note}):"
     body = lines
     if sum(len(x) for x in lines) > max_chars:
         body = [f"{c} | " + _ranges_of(hist[c][-12:]) for c in hist]
@@ -323,9 +328,11 @@ def _race_meta(rid) -> str:
         r = store.get_race(int(rid)) or {}
     except Exception:
         return ""
+    if not r:
+        return ""
     start = str(r.get("start_date") or "")
     end = str(r.get("end_date") or "")
-    bits = []
+    bits = [f"race_id={int(rid)}"]
     if start:
         # Full timestamp, not just the day: "saat kaçta başladı" is answerable too.
         bits.append(f"başlangıç={start.replace('T', ' ')}")
