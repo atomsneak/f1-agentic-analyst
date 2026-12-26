@@ -356,28 +356,28 @@
 <header class="shell">
   <div class="logo"><span class="mark" aria-hidden="true">◔</span> <b data-i18n="logo.archive">ARŞİV</b></div>
   <nav class="nav" aria-label="Yüzeyler">
-    <a href="http://127.0.0.1:8103/" data-port="8103" title="Hafta sonu: seans kartları">Hafta</a>
-    <a href="http://127.0.0.1:8099/" data-port="8099" title="Yarış anındaki canlı tablo ve asistan">Canlı</a>
-    <a href="http://127.0.0.1:8100/" data-port="8100" aria-current="page">Arşiv</a>
-    <a href="http://127.0.0.1:8101/" data-port="8101" title="Sezonun resmî sürücü ve marka sıralaması">Puan Durumu</a>
+    <a href="http://127.0.0.1:8103/" data-port="8103" data-i18n="nav.weekend" title="Hafta sonu: seans kartları">Hafta</a>
+    <a href="http://127.0.0.1:8099/" data-port="8099" data-i18n="nav.live" title="Yarış anındaki canlı tablo ve asistan">Canlı</a>
+    <a href="http://127.0.0.1:8100/" data-port="8100" data-i18n="nav.archive" aria-current="page">Arşiv</a>
+    <a href="http://127.0.0.1:8101/" data-port="8101" data-i18n="nav.standings" title="Sezonun resmî sürücü ve marka sıralaması">Puan Durumu</a>
   </nav>
-  <span class="badge arch">Salt okunur</span>
+  <span class="badge arch" data-i18n="archive.readonly">Salt okunur</span>
   <span id="srcbadge" class="badge src" hidden></span>
   <span id="missbadge" class="badge warn" hidden></span>
   <div class="head-info optional" id="headinfo"></div>
   <div class="shell-end">
-    <div class="pick"><label for="races">Yarış</label><select id="races"></select></div>
+    <div class="pick"><label for="races" data-i18n="archive.race_pick">Yarış</label><select id="races"></select></div>
   </div>
 </header>
 
 <main>
   <div id="left">
     <div class="lapbar">
-      <span id="laplabel">Tur</span>
+      <span id="laplabel" data-i18n="archive.lap">Tur</span>
       <input type="range" id="lap" min="1" max="1" value="1">
       <span id="lapval">—</span>
-      <button id="prev" title="Önceki tur">◀</button>
-      <button id="next" title="Sonraki tur">▶</button>
+      <button id="prev" data-i18n-title="archive.prev_lap" title="Önceki tur">◀</button>
+      <button id="next" data-i18n-title="archive.next_lap" title="Sonraki tur">▶</button>
     </div>
     <div id="scroll">
       <!-- Başlık seans tipine göre değişir: sıralamada "lastik stratejisi" diye
@@ -408,7 +408,7 @@
             </span>
           </div>
           <div class="visbody"><svg id="pitring" viewBox="0 0 260 220" aria-label="Pit penceresi"></svg></div>
-          <div class="visnote" id="pitnote">Sürücü noktasına tıkla: tahmini pit çıkışı</div>
+          <div class="visnote" id="pitnote" data-i18n="live.pit_note">Sürücü noktasına tıkla: tahmini pit çıkışı</div>
         </div>
         <div class="viscard">
           <div class="vishead">
@@ -416,13 +416,13 @@
             <span class="hint" id="trackname">tahmini konum</span>
           </div>
           <div class="visbody"><svg id="tracksvg" viewBox="0 0 1000 600" aria-label="Pist haritası"></svg></div>
-          <div class="visnote" id="tracknote">tahmini: gap bazlı (GPS yok)</div>
+          <div class="visnote" id="tracknote" data-i18n="archive.track_note">tahmini: gap bazlı (GPS yok)</div>
         </div>
       </div>
 
       <div class="card">
-        <h3>Fark (lider gerisinde, sn)
-          <span class="hint" id="gaphint">sürücüye tıklayarak aç/kapat</span>
+        <h3><span data-i18n="archive.gap_title">Fark (lider gerisinde, sn)</span>
+          <span class="hint" id="gaphint" data-i18n="archive.gap_hint">sürücüye tıklayarak aç/kapat</span>
         </h3>
         <div class="body">
           <div class="chips" id="gapchips"></div>
@@ -431,8 +431,8 @@
       </div>
 
       <div class="card">
-        <h3>Tur süreleri (sn)
-          <span class="hint">en hızlı tur mor</span>
+        <h3><span data-i18n="archive.lapchart_title">Tur süreleri (sn)</span>
+          <span class="hint" data-i18n="archive.lapchart_hint">en hızlı tur mor</span>
         </h3>
         <div class="body">
           <svg id="lapchart" height="210"></svg>
@@ -482,11 +482,11 @@
     </button>
     <div class="chathead">
       <div class="ttlwrap">
-        <span class="ttl">Arşiv sohbeti</span>
-        <span class="sub" id="chatsub">seçili turun kaydıyla</span>
+        <span class="ttl" data-i18n="chat.archive_title">Arşiv sohbeti</span>
+        <span class="sub" id="chatsub" data-i18n="archive.chat_sub">seçili turun kaydıyla</span>
       </div>
       <label class="rsel" title="Reasoning seviyesi — 'kapalı' en hızlısı, 'yüksek' en derin analiz">
-        <span>düşünme</span>
+        <span data-i18n="live.thinking">düşünme</span>
         <select id="reasoning">
           <option value="off" selected>kapalı</option>
           <option value="minimal">min</option>
@@ -497,7 +497,7 @@
       </label>
       <button type="button" id="aibtn" title="AI sağlayıcı ve model seç — kendi anahtarını gir">⚙ AI</button>
       <button type="button" class="pref" id="pref" title="Asistanın sohbetten öğrendiği kalıcı tercihler — tıkla: sıfırla">tercih: —</button>
-      <button type="button" class="clr" id="clear" title="Bu yarışın sohbet geçmişini sunucudan sil">temizle</button>
+      <button type="button" class="clr" id="clear" data-i18n="chat.clear" title="Bu yarışın sohbet geçmişini sunucudan sil">temizle</button>
     </div>
     <div id="msgs"><div class="empty">Bu yarış hakkında sor.<br>Seçili turdaki veri bağlam olarak gönderilir.</div></div>
     <div class="schips" id="chips"></div>
@@ -878,7 +878,7 @@ async function selectLap(lap, skipFetch){
   if(!snap || snap.error) return;
   S._snap = snap;
   const rows = snap.rows||[];
-  const bests = rows.map(r=>parseFloat(r.best)).filter(v=>isFinite(v));
+  const bests = rows.map(r=>F1.parseSec(r.best)).filter(v=>isFinite(v));
   const best = bests.length ? Math.min(...bests) : null;
   const tb = $("#laptable");
   // Field-best sector times: a driver matching one gets a purple cell, which is
@@ -913,7 +913,7 @@ async function selectLap(lap, skipFetch){
     return `<span class="mini" title="Mini sektörler: mor = seans en iyisi, yeşil = kişisel en iyi, sarı = gelişme yok. Süre yayınlanmıyor, yalnız durum var.">${bars}</span>`;
   };
   tb.innerHTML = rows.map(r=>{
-    const bv = parseFloat(r.best);
+    const bv = F1.parseSec(r.best);
     const fast = best!=null && isFinite(bv) && Math.abs(bv-best)<1e-6;
     const tyre = r.tyre ? `<span class="tyre"><span class="dot ${esc(r.tyre)}"></span>${esc(r.tyre)}${r.tyre_age!=null?` (${esc(r.tyre_age)})`:""}</span>` : `<span class="na">—</span>`;
     return `<tr>
@@ -948,8 +948,8 @@ async function selectLap(lap, skipFetch){
 }
 
 let ARCH_PIT_LOSS = 22, ARCH_PIT_FOCUS = null;
-if ($("#pitminus")) $("#pitminus").addEventListener("click", () => { ARCH_PIT_LOSS = Math.max(10, ARCH_PIT_LOSS - 1); $("#pitlossval").textContent = ARCH_PIT_LOSS + "s"; if (S.snap) renderArchiveVis(S.snap); });
-if ($("#pitplus")) $("#pitplus").addEventListener("click", () => { ARCH_PIT_LOSS = Math.min(35, ARCH_PIT_LOSS + 1); $("#pitlossval").textContent = ARCH_PIT_LOSS + "s"; if (S.snap) renderArchiveVis(S.snap); });
+if ($("#pitminus")) $("#pitminus").addEventListener("click", () => { ARCH_PIT_LOSS = Math.max(10, ARCH_PIT_LOSS - 1); $("#pitlossval").textContent = ARCH_PIT_LOSS + "s"; if (S._snap) renderArchiveVis(S._snap); });
+if ($("#pitplus")) $("#pitplus").addEventListener("click", () => { ARCH_PIT_LOSS = Math.min(35, ARCH_PIT_LOSS + 1); $("#pitlossval").textContent = ARCH_PIT_LOSS + "s"; if (S._snap) renderArchiveVis(S._snap); });
 
 function _aGap(g) {
   if (g == null) return null;
@@ -983,7 +983,7 @@ function _aPtAt(pts, prog) {
 
 function renderArchiveVis(snap) {
   const rows = (snap && snap.rows) || [];
-  const bests = rows.map(r => parseFloat(r.best)).filter(v => isFinite(v) && v > 0);
+  const bests = rows.map(r => F1.parseSec(r.best)).filter(v => isFinite(v) && v > 20);
   const lapRef = bests.length ? Math.min(...bests) : 85;
   const pts = rows.map(r => ({ code: r.code, pos: r.pos, color: colour(r.color), gap: _aGap(r.gap), inpit: !!r.inpit }))
     .filter(x => x.code && x.gap != null);

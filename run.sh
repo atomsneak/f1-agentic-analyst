@@ -3,6 +3,7 @@
 #
 #   ./run.sh setup      -> create .venv and install dependencies (uv or venv)
 #   ./run.sh all        -> start all 4 surfaces together (add --edge for :8102)
+#   ./run.sh demo       -> seed a synthetic 5-session demo DB and launch all 4 surfaces
 #   ./run.sh welcome    -> http://127.0.0.1:8103   weekend picker + session cards
 #   ./run.sh            -> http://127.0.0.1:8099   live timing capture (writer)
 #   ./run.sh archive    -> http://127.0.0.1:8100   past-race analysis (read-only)
@@ -74,6 +75,33 @@ case "${1:-live}" in
     fi
     echo "Press Ctrl+C to stop all surfaces."
     wait ;;
+  demo)
+    DEMO_DB="${F1_DEMO_DB:-/tmp/f1-agentic-demo/demo.db}"
+    .venv/bin/python tools/seed_demo.py --db "$DEMO_DB"
+    export F1_DASH_DB="$DEMO_DB"
+    export F1_HUB_URL=""
+    PIDS=()
+    cleanup() {
+      trap - INT TERM EXIT
+      for pid in "${PIDS[@]:-}"; do
+        kill "$pid" 2>/dev/null || true
+      done
+      wait 2>/dev/null || true
+    }
+    trap cleanup INT TERM EXIT
+
+    .venv/bin/python welcome_app.py & PIDS+=($!)
+    .venv/bin/python server.py & PIDS+=($!)
+    .venv/bin/python archive.py & PIDS+=($!)
+    .venv/bin/python standings_app.py & PIDS+=($!)
+
+    echo "F1 Agentic Analyst SYNTHETIC DEMO started (DB: $DEMO_DB):"
+    echo "  Weekend   -> http://${F1_HOST:-127.0.0.1}:${F1_WELCOME_PORT:-8103}"
+    echo "  Live      -> http://${F1_HOST:-127.0.0.1}:${F1_PORT:-8099}"
+    echo "  Archive   -> http://${F1_HOST:-127.0.0.1}:${F1_ARCHIVE_PORT:-8100}"
+    echo "  Standings -> http://${F1_HOST:-127.0.0.1}:${F1_STANDINGS_PORT:-8101}"
+    echo "Press Ctrl+C to stop all demo surfaces."
+    wait ;;
   live)      exec .venv/bin/python server.py ;;
   archive)   exec .venv/bin/python archive.py ;;
   standings) exec .venv/bin/python standings_app.py ;;
@@ -98,5 +126,5 @@ case "${1:-live}" in
     exec .venv/bin/python tests/smoke_real_db.py --welcome ;;
   backfill) shift; exec .venv/bin/python tools/backfill_openf1.py "$@" ;;
   backtest) shift; exec .venv/bin/python tools/backtest_deg.py "$@" ;;
-  *) echo "kullanım: $0 [setup|all [--edge]|live|archive|standings|welcome|test|backfill|backtest ...]" >&2; exit 2 ;;
+  *) echo "kullanım: $0 [setup|all [--edge]|demo|live|archive|standings|welcome|test|backfill|backtest ...]" >&2; exit 2 ;;
 esac

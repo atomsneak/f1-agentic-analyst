@@ -422,10 +422,10 @@
 <header class="shell">
   <div class="logo"><span class="mark" aria-hidden="true">◔</span> <b>LIVE</b></div>
   <nav class="nav" aria-label="Yüzeyler">
-    <a href="http://127.0.0.1:8103/" data-port="8103" title="Hafta sonu: seans kartları (antrenman, sıralama, sprint, yarış)">Hafta</a>
-    <a href="http://127.0.0.1:8099/" data-port="8099" aria-current="page">Canlı</a>
-    <a href="http://127.0.0.1:8100/" data-port="8100" title="Geçmiş yarışlar için grafik tabanlı analiz (aynı arşiv)">Arşiv</a>
-    <a href="http://127.0.0.1:8101/" data-port="8101" title="Sezonun resmî sürücü ve marka sıralaması (çevrimdışı açılır)">Puan Durumu</a>
+    <a href="http://127.0.0.1:8103/" data-port="8103" data-i18n="nav.weekend" title="Hafta sonu: seans kartları (antrenman, sıralama, sprint, yarış)">Hafta</a>
+    <a href="http://127.0.0.1:8099/" data-port="8099" data-i18n="nav.live" aria-current="page">Canlı</a>
+    <a href="http://127.0.0.1:8100/" data-port="8100" data-i18n="nav.archive" title="Geçmiş yarışlar için grafik tabanlı analiz (aynı arşiv)">Arşiv</a>
+    <a href="http://127.0.0.1:8101/" data-port="8101" data-i18n="nav.standings" title="Sezonun resmî sürücü ve marka sıralaması (çevrimdışı açılır)">Puan Durumu</a>
   </nav>
   <span class="badge" id="status">…</span>
   <span class="badge" id="track">—</span>
@@ -448,7 +448,7 @@
       </select>
     </label>
     <label class="pick" title="Canlı yayın ya da arşivdeki geçmiş yarışlar (sohbetleriyle birlikte)">
-      <span>yarış</span>
+      <span data-i18n="live.race_pick">yarış</span>
       <select id="races"><option value="live">● Canlı</option></select>
     </label>
   </div>
@@ -460,17 +460,17 @@
       <span id="rname"></span>
       <input type="range" id="rlap" min="0" max="0" value="0" step="1" title="Tur seç">
       <span id="rlapval">—</span>
-      <button type="button" id="rtolive">canlıya dön</button>
+      <button type="button" id="rtolive" data-i18n="live.return_live">canlıya dön</button>
     </div>
     <!-- Sektör renklerinin anlamı. Tabloya ilk kez bakan biri için: "hepsi sarı"
          bir sütun, sürücünün kötü gittiği anlamına gelmez -- renksiz hücreler
          henüz tamamlanmamış tur demektir (feed sektörü tur biterken yayınlar). -->
     <div class="sechint" id="sechint">
-      <span>sektör:</span>
-      <span><b class="p">mor</b> seansta en hızlı</span>
-      <span><b class="g">yeşil</b> kendi en iyisi</span>
-      <span><b class="y">sarı</b> kendi en iyisinden yavaş</span>
-      <span>renksiz = tur tamamlanmadı, karşılaştırılamaz</span>
+      <span data-i18n="live.sector_lbl">sektör:</span>
+      <span><b class="p" data-i18n="live.sec_purple">mor</b> <span data-i18n="live.sec_purple_desc">seansta en hızlı</span></span>
+      <span><b class="g" data-i18n="live.sec_green">yeşil</b> <span data-i18n="live.sec_green_desc">kendi en iyisi</span></span>
+      <span><b class="y" data-i18n="live.sec_yellow">sarı</b> <span data-i18n="live.sec_yellow_desc">kendi en iyisinden yavaş</span></span>
+      <span data-i18n="live.sec_none">renksiz = tur tamamlanmadı, karşılaştırılamaz</span>
       <!-- Mini çubukların açıklaması. Süre değil durum olduğunu söylemek
            zorunlu: aksi hâlde çubuk uzunluğundan zaman kaybı okunmaya çalışılır. -->
       <span title="Sektör süresinin altındaki ince çubuklar mini sektörler (her sektörün alt bölümleri). Süre yayınlanmadığı için uzunluk değil yalnız renk anlamlı.">mini çubuk: <b class="p">mor</b> seans en iyisi · <b class="g">yeşil</b> kişisel en iyi · <b class="y">sarı</b> gelişme yok</span>
@@ -497,7 +497,7 @@
           <th class="sechdr">S1</th><th class="sechdr">S2</th><th class="sechdr">S3</th>
           <th class="sechdr">IDEAL</th><th class="sechdr">LOSS</th>
         </tr></thead>
-        <tbody id="rows"><tr><td colspan="17" style="text-align:center;color:#8b98a9;padding:26px">veri bekleniyor…</td></tr></tbody>
+        <tbody id="rows"><tr><td colspan="17" data-i18n="live.waiting" style="text-align:center;color:#8b98a9;padding:26px">veri bekleniyor…</td></tr></tbody>
       </table>
     </div>
     <div class="stratvis" id="stratvis" hidden>
@@ -511,7 +511,7 @@
           </span>
         </div>
         <div class="visbody"><svg id="pitring" viewBox="0 0 260 220" aria-label="Pit penceresi"></svg></div>
-        <div class="visnote" id="pitnote">Sürücü noktasına tıkla: tahmini pit çıkışı</div>
+        <div class="visnote" id="pitnote" data-i18n="live.pit_note">Sürücü noktasına tıkla: tahmini pit çıkışı</div>
       </div>
       <div class="viscard">
         <div class="vishead">
@@ -519,10 +519,10 @@
           <span class="hint" id="trackname">tahmini konum</span>
         </div>
         <div class="visbody"><svg id="tracksvg" viewBox="0 0 1000 600" aria-label="Pist haritası"></svg></div>
-        <div class="visnote" id="tracknote">tahmini: gap / mini-sektör (canlı GPS yok)</div>
+        <div class="visnote" id="tracknote" data-i18n="live.track_note">tahmini: gap / mini-sektör (canlı GPS yok)</div>
       </div>
     </div>
-    <div class="rcpanel"><h4>Race Control</h4><div id="rc"></div></div>
+    <div class="rcpanel"><h4 data-i18n="live.rc_title">Race Control</h4><div id="rc"></div></div>
     <!-- Telefonda "Geçici puan durumu" buraya taşınır (JS, hoistProv).
          Panelin içinde kalınca alt sekme çubuğu 30px yer yiyordu ve
          telefonun dar yüksekliğinde mesaj alanından çalıyordu. Masaüstünde
@@ -541,16 +541,16 @@
       <span class="gprev" id="gprev">soru sor · cevap burada görünür</span>
     </button>
     <div class="subtabs" role="tablist">
-      <button type="button" role="tab" id="tab-assist" class="on" aria-controls="pane-assist" aria-selected="true">Asistan</button>
-      <button type="button" role="tab" id="tab-points" aria-controls="pane-points" aria-selected="false">Geçici puan durumu</button>
+      <button type="button" role="tab" id="tab-assist" class="on" aria-controls="pane-assist" aria-selected="true" data-i18n="chat.assistant">Asistan</button>
+      <button type="button" role="tab" id="tab-points" aria-controls="pane-points" aria-selected="false" data-i18n="chat.provisional">Geçici puan durumu</button>
     </div>
     <div id="chathead">
       <div>
-        <div class="t">Strategi Asistanı</div>
-        <div class="s" id="chatsub">canlı veriyle · sohbet sunucuda saklanır</div>
+        <div class="t" data-i18n="live.chat_title">Strategi Asistanı</div>
+        <div class="s" id="chatsub" data-i18n="live.chat_sub">canlı veriyle · sohbet sunucuda saklanır</div>
       </div>
       <label class="rsel" title="Reasoning seviyesi — 'kapalı' en hızlısı, 'yüksek' en derin analiz">
-        <span>düşünme</span>
+        <span data-i18n="live.thinking">düşünme</span>
         <select id="rlvl">
           <option value="off">kapalı</option>
           <option value="minimal">min</option>
@@ -561,7 +561,7 @@
       </label>
       <button type="button" id="aibtn" title="AI sağlayıcı ve model seç — kendi anahtarını gir">⚙ AI</button>
       <button type="button" id="pref" title="Asistanın sohbetten öğrendiği kalıcı tercihler — tıkla: sıfırla">tercih: —</button>
-      <button type="button" id="clear" title="Bu yarışın sohbet geçmişini sunucudan sil">temizle</button>
+      <button type="button" id="clear" data-i18n="chat.clear" title="Bu yarışın sohbet geçmişini sunucudan sil">temizle</button>
     </div>
     <div id="pane-assist">
       <div id="msgs"></div>
@@ -577,7 +577,7 @@
            `.head-info.optional` 640px altında gizli, yani mobilde hangi veriyle
            konuştuğun yazmıyordu. -->
       <div id="srcline">Veri: bağlanıyor…</div>
-      <div id="legal">Resmî olmayan, bağımsız bir proje. Formula 1, FIA veya Formula One Management ile ilişkili değildir. F1, FORMULA 1 ve ilgili işaretler Formula One Licensing B.V.'nin ticari markalarıdır. Veri kaynakları kendi lisanslarına tabidir (bkz. README).</div>
+      <div id="legal" data-i18n="chat.legal">Resmî olmayan, bağımsız bir proje. Formula 1, FIA veya Formula One Management ile ilişkili değildir. F1, FORMULA 1 ve ilgili işaretler Formula One Licensing B.V.'nin ticari markalarıdır. Veri kaynakları kendi lisanslarına tabidir (bkz. README).</div>
     </div>
 
     <div id="pane-points" hidden>
@@ -585,7 +585,7 @@
         <div id="pnotice"></div>
         <div class="pmeta" id="pmeta"></div>
         <div class="plist" id="plist">
-          <div class="pempty">paylaşılan veri bekleniyor…</div>
+          <div class="pempty" data-i18n="live.prov_empty">paylaşılan veri bekleniyor…</div>
         </div>
         <div class="pfoot">
           Sıra değiştikçe canlı güncellenir. Bu tablo <b>kesinleşmiş değil</b>:
@@ -1580,7 +1580,7 @@ function renderPitRing(s) {
   const svg = $("#pitring");
   if (!svg) return;
   const rows = (s && s.rows) || [];
-  const bests = rows.map(r => parseFloat(r.best)).filter(v => isFinite(v) && v > 0);
+  const bests = rows.map(r => F1.parseSec(r.best)).filter(v => isFinite(v) && v > 20);
   const lapRef = bests.length ? Math.min(...bests) : 85;
   const pts = rows.map(r => ({ code: r.code, pos: r.pos, color: "#" + String(r.color || "888888").replace("#", ""), gap: _parseGap(r.gap) }))
     .filter(x => x.code && x.gap != null);

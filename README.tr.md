@@ -1,12 +1,24 @@
 # F1 Agentic Analyst
 
+[![Testler](https://github.com/atomsneak/f1-agentic-analyst/actions/workflows/test.yml/badge.svg)](https://github.com/atomsneak/f1-agentic-analyst/actions/workflows/test.yml)
+[![Sürüm](https://img.shields.io/github/v/release/atomsneak/f1-agentic-analyst?color=e10600)](https://github.com/atomsneak/f1-agentic-analyst/releases)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776ab)](https://www.python.org/)
+[![Lisans: MIT](https://img.shields.io/badge/license-MIT-2ecc71)](LICENSE)
+
 [English](README.md) · **Türkçe** · [Mimari Notlar](docs/ARCHITECTURE.md) · [Güvenlik](SECURITY.md)
 
 Local-first Formula 1 yarış strateji analisti — canlı timing yakalama, stint ve fark analizi, şampiyona puan durumu ve **tek bir SQLite arşivini** paylaşan OpenAI-uyumlu AI stratejist.
 
-> **Arayüz dili notu:** Başlık çubuğunda **TR / EN dil geçişi** vardır (varsayılan Türkçe, tek tıkla veya `?lang=en` ile İngilizce). AI asistan sorulan dilde yanıt verir.
+> **Arayüz dili notu:** Tarayıcı diline göre **Türkçe / İngilizce** otomatik seçilir; başlık çubuğunda tek tıkla **TR / EN** geçişi vardır (`?lang=en|tr`). AI asistan sorulan dilde yanıt verir.
 >
 > **Kendi anahtarın, kendi makinende.** Koda gömülü sağlayıcı yoktur, telemetri gönderilmez, yazarın hiçbir altyapısına bağlanılmaz. **⚙ AI** düğmesinden (ya da `F1_AI_*` ortam değişkenlerinden) kendi sağlayıcını girene kadar AI tarafı tamamen atıl kalır. Anahtar yalnızca yerel `data/f1dash.db` (`0600`) dosyasında tutulur ve tarayıcıya asla geri gönderilmez.
+
+### Neden bu proje var?
+
+- **Bulut yok, Docker yok, pandas/scipy yok:** Saf Python 3.10+ (`FastAPI` + yerleşik `sqlite3`) ve sade JS/SVG. Saniyeler içinde kurulur.
+- **LLM'den önce deterministik matematik:** Yakıt düzeltmeli Theil-Sen lastik aşınması, pit penceresi çıkış tahmini, sektör renkleri, MED8/TREND ve geçici puan hesabı Python'da yapılır; model sayı uydurmak yerine ölçüleni yorumlar.
+- **Kendi OpenAI uyumlu anahtarın veya anahtarsız yerel Ollama:** OpenAI, OpenRouter, Gemini, DeepSeek, Groq, Ollama ve LM Studio hazır preset'leri; tek tık profil geçişi.
+- **Çift dilli & çevrimdışı PWA:** Otomatik TR/EN algılama, masaüstü/telefon kurulumu, dürüst çevrimdışı/eksik veri rozetleri.
 
 ---
 
@@ -62,6 +74,9 @@ cd f1-agentic-analyst
 # Tek komutla kurulum (uv varsa onu, yoksa python3 -m venv kullanır):
 ./run.sh setup
 
+# Sentetik 5 seanslık demo hafta sonuyla hemen dene (gerçek veri/anahtar yok):
+./run.sh demo
+
 # Önerilen: 4 yüzeyi tek komutla birlikte başlat (isteğe bağlı :8102 yönlendirici için --edge ekle)
 ./run.sh all
 
@@ -105,7 +120,7 @@ Canlı veya Arşiv sohbet başlığındaki **⚙ AI** düğmesinden kendi sağla
 .venv/bin/python -W error::ResourceWarning -m unittest discover -s tests -p 'test_*.py'
 
 # Tarayıcı tarafı JS mantık testleri (yalnız Node yerleşikleri, npm install yok)
-node tests/ui_test.js        # 86 test
+node tests/ui_test.js        # 88 test
 node tests/welcome_test.js   # 19 test
 
 # Gerçek arşiv kopyası üzerinde smoke test (isteğe bağlı)

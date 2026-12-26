@@ -76,10 +76,61 @@
       en: "Local loopback server: API key is optional. Stored locally (0600).",
     },
     "welcome.weekends": { tr: "Hafta sonları", en: "Weekends" },
+    "welcome.pick_label": { tr: "hafta sonu", en: "weekend" },
+    "welcome.sessions_lbl": { tr: "seans:", en: "sessions:" },
+    "welcome.source_lbl": { tr: "kaynak:", en: "source:" },
+    "welcome.source_val": { tr: "arşiv", en: "archive" },
+    "welcome.footer_lead": {
+      tr: "Bir kart açılabilir olduğunda o seansın kaydına götürür; canlı seans canlı tabloya gider. ",
+      en: "An openable card links to that session's archive; a live session opens the live timing view. ",
+    },
+    "welcome.footer_missing": { tr: "Kayıt yok", en: "Not recorded" },
+    "welcome.footer_tail": {
+      tr: " yazan bir kart, o seansın koşulmadığı anlamına gelmez — yalnızca bu arşivde kaydı olmadığı anlamına gelir.",
+      en: " does not mean the session did not run — only that it is not stored in this archive.",
+    },
+    "live.race_pick": { tr: "yarış", en: "race" },
+    "live.sector_lbl": { tr: "sektör:", en: "sector:" },
+    "live.sec_purple": { tr: "mor", en: "purple" },
+    "live.sec_purple_desc": { tr: "seansta en hızlı", en: "session best" },
+    "live.sec_green": { tr: "yeşil", en: "green" },
+    "live.sec_green_desc": { tr: "kendi en iyisi", en: "personal best" },
+    "live.sec_yellow": { tr: "sarı", en: "yellow" },
+    "live.sec_yellow_desc": { tr: "kendi en iyisinden yavaş", en: "slower than PB" },
+    "live.sec_none": { tr: "renksiz = tur tamamlanmadı, karşılaştırılamaz", en: "uncoloured = lap incomplete" },
+    "live.rc_title": { tr: "Race Control", en: "Race Control" },
+    "live.chat_title": { tr: "Strategi Asistanı", en: "Strategy Assistant" },
+    "live.chat_sub": { tr: "canlı veriyle · sohbet sunucuda saklanır", en: "live data · chat stored locally" },
+    "live.thinking": { tr: "düşünme", en: "reasoning" },
+    "live.waiting": { tr: "veri bekleniyor…", en: "waiting for data…" },
+    "live.return_live": { tr: "canlıya dön", en: "back to live" },
+    "live.pit_note": { tr: "Sürücü noktasına tıkla: tahmini pit çıkışı", en: "Click a driver dot: projected pit rejoin" },
+    "live.track_note": { tr: "tahmini: gap / mini-sektör (canlı GPS yok)", en: "estimated: gap / mini-sectors (no live GPS)" },
+    "live.prov_empty": { tr: "paylaşılan veri bekleniyor…", en: "waiting for shared data…" },
     "archive.lap": { tr: "Tur", en: "Lap" },
+    "archive.race_pick": { tr: "Yarış", en: "Race" },
     "archive.readonly": { tr: "SALT OKUNUR", en: "READ-ONLY" },
+    "archive.gap_title": { tr: "Fark (lider gerisinde, sn)", en: "Gap to leader (s)" },
+    "archive.gap_hint": { tr: "sürücüye tıklayarak aç/kapat", en: "click driver to toggle" },
+    "archive.lapchart_title": { tr: "Tur süreleri (sn)", en: "Lap times (s)" },
+    "archive.lapchart_hint": { tr: "en hızlı tur mor", en: "fastest lap purple" },
+    "archive.chat_sub": { tr: "seçili turun kaydıyla", en: "using selected lap snapshot" },
+    "archive.track_note": { tr: "tahmini: gap bazlı (GPS yok)", en: "estimated: gap-based (no GPS)" },
+    "archive.prev_lap": { tr: "Önceki tur", en: "Previous lap" },
+    "archive.next_lap": { tr: "Sonraki tur", en: "Next lap" },
     "standings.season": { tr: "Sezon", en: "Season" },
+    "standings.season_lc": { tr: "sezon", en: "season" },
     "standings.refresh": { tr: "Yenile", en: "Refresh" },
+    "standings.refresh_btn": { tr: "↻ Yenile", en: "↻ Refresh" },
+    "standings.source_lbl": { tr: "kaynak:", en: "source:" },
+    "standings.updated_lbl": { tr: "son güncelleme:", en: "last updated:" },
+    "standings.drivers": { tr: "Sürücüler", en: "Drivers" },
+    "standings.constructors": { tr: "Markalar", en: "Constructors" },
+    "standings.th_driver": { tr: "Sürücü", en: "Driver" },
+    "standings.th_team": { tr: "Takım", en: "Team" },
+    "standings.th_pts": { tr: "Puan", en: "Points" },
+    "standings.th_wins": { tr: "Galibiyet", en: "Wins" },
+    "standings.th_gap": { tr: "Fark", en: "Gap" },
     "delay.label": { tr: "Gecikme", en: "Delay" },
     "vis.toggle": { tr: "Pit & Pist", en: "Pit & Map" },
     "vis.pit_window": { tr: "Pit penceresi", en: "Pit window" },
@@ -92,13 +143,18 @@
       var m = /[?&]lang=(tr|en)(?:&|$)/i.exec(location.search || "");
       if (m) {
         var ql = m[1].toLowerCase();
-        try { if (window.localStorage) localStorage.setItem(LANG_KEY, ql); } catch (e) {}
+        try { if (window.localStorage) window.localStorage.setItem(LANG_KEY, ql); } catch (e) {}
         return ql;
       }
       if (window.localStorage) {
-        var saved = localStorage.getItem(LANG_KEY);
+        var saved = window.localStorage.getItem(LANG_KEY);
         if (saved === "tr" || saved === "en") return saved;
       }
+      var navLang = "";
+      if (typeof navigator !== "undefined" && navigator) {
+        navLang = (navigator.languages && navigator.languages[0]) || navigator.language || "";
+      }
+      if (navLang) return /^tr\b/i.test(String(navLang)) ? "tr" : "en";
     } catch (e) {}
     return "tr";
   }
@@ -126,7 +182,7 @@
     // Keep cross-surface nav consistent on every page without extra markup.
     var portKeys = { "8103": "nav.weekend", "8099": "nav.live", "8100": "nav.archive", "8101": "nav.standings" };
     apply("header.shell nav.nav a[data-port]", function (a) {
-      var k = portKeys[a.getAttribute("data-port")];
+      var k = a.getAttribute("data-i18n") || portKeys[a.getAttribute("data-port")];
       if (k) a.textContent = trText(k, a.textContent);
     });
     var nb = document.getElementById ? document.getElementById("netbadge") : null;
@@ -145,7 +201,7 @@
   function setLang(next) {
     var v = (String(next || "").toLowerCase() === "en") ? "en" : "tr";
     _lang = v;
-    try { if (window.localStorage) localStorage.setItem(LANG_KEY, v); } catch (e) {}
+    try { if (window.localStorage) window.localStorage.setItem(LANG_KEY, v); } catch (e) {}
     applyI18n(document);
     try {
       if (typeof CustomEvent === "function" && document.dispatchEvent) {
@@ -777,6 +833,18 @@
     sign: function (n) {
       var v = Number(n) || 0;
       return (v > 0 ? "+" : "") + v;
+    },
+
+    /* Parse "1:22.650" / "01:02:03.4" / 82.650 into seconds; NaN when invalid. */
+    parseSec: function (v) {
+      if (v == null) return NaN;
+      if (typeof v === "number") return v;
+      var s = String(v).trim();
+      if (!s) return NaN;
+      var p = s.split(":");
+      if (p.length === 2) return Number(p[0]) * 60 + Number(p[1]);
+      if (p.length === 3) return Number(p[0]) * 3600 + Number(p[1]) * 60 + Number(p[2]);
+      return parseFloat(s);
     },
 
     lang: function () { return _lang; },

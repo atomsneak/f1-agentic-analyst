@@ -111,24 +111,24 @@
 <header class="shell">
   <div class="logo"><span class="mark" aria-hidden="true">◔</span> <b data-i18n="logo.standings">PUAN DURUMU</b></div>
   <nav class="nav" aria-label="Yüzeyler">
-    <a href="http://127.0.0.1:8103/" data-port="8103" title="Hafta sonu: seans kartları">Hafta</a>
-    <a href="http://127.0.0.1:8099/" data-port="8099">Canlı</a>
-    <a href="http://127.0.0.1:8100/" data-port="8100">Arşiv</a>
-    <a href="http://127.0.0.1:8101/" data-port="8101" aria-current="page">Puan Durumu</a>
+    <a href="http://127.0.0.1:8103/" data-port="8103" data-i18n="nav.weekend" title="Hafta sonu: seans kartları">Hafta</a>
+    <a href="http://127.0.0.1:8099/" data-port="8099" data-i18n="nav.live">Canlı</a>
+    <a href="http://127.0.0.1:8100/" data-port="8100" data-i18n="nav.archive">Arşiv</a>
+    <a href="http://127.0.0.1:8101/" data-port="8101" data-i18n="nav.standings" aria-current="page">Puan Durumu</a>
   </nav>
   <div class="shell-end">
     <label class="pick" title="Hangi sezonun tablosu">
-      <span>sezon</span>
+      <span data-i18n="standings.season_lc">sezon</span>
       <select id="season"></select>
     </label>
-    <button type="button" class="btn" id="refresh" title="Kaynağa sor, önbelleği yenile">↻ Yenile</button>
+    <button type="button" class="btn" id="refresh" data-i18n="standings.refresh_btn" title="Kaynağa sor, önbelleği yenile">↻ Yenile</button>
   </div>
 </header>
 
 <div class="strip" id="strip">
-  <span>kaynak: <b id="srcname">—</b></span>
+  <span><span data-i18n="standings.source_lbl">kaynak:</span> <b id="srcname">—</b></span>
   <span class="sep">·</span>
-  <span>son güncelleme: <b id="stamp">—</b></span>
+  <span><span data-i18n="standings.updated_lbl">son güncelleme:</span> <b id="stamp">—</b></span>
   <span class="sep">·</span>
   <span id="roundinfo">resmî sıralama: —</span>
   <span class="push" id="cachebadge">önbellek: —</span>
@@ -141,16 +141,16 @@
 
   <div class="grid">
     <section class="card">
-      <h2>Sürücüler <span class="hint" id="dcount"></span></h2>
+      <h2><span data-i18n="standings.drivers">Sürücüler</span> <span class="hint" id="dcount"></span></h2>
       <div class="body" style="padding:0">
         <table>
           <thead><tr>
             <th style="text-align:center">P</th>
-            <th class="drv">Sürücü</th>
-            <th class="team">Takım</th>
-            <th>Puan</th>
-            <th class="wins">Galibiyet</th>
-            <th class="gap">Fark</th>
+            <th class="drv" data-i18n="standings.th_driver">Sürücü</th>
+            <th class="team" data-i18n="standings.th_team">Takım</th>
+            <th data-i18n="standings.th_pts">Puan</th>
+            <th class="wins" data-i18n="standings.th_wins">Galibiyet</th>
+            <th class="gap" data-i18n="standings.th_gap">Fark</th>
           </tr></thead>
           <tbody id="drows">
             <tr><td colspan="6" class="empty-box">yükleniyor…</td></tr>
@@ -160,7 +160,7 @@
     </section>
 
     <section class="card">
-      <h2>Markalar <span class="hint" id="ccount"></span></h2>
+      <h2><span data-i18n="standings.constructors">Markalar</span> <span class="hint" id="ccount"></span></h2>
       <div class="clist" id="crows">
         <div class="empty-box">yükleniyor…</div>
       </div>
@@ -174,7 +174,7 @@
     eksik sıra sıfırla ya da tahminle doldurulmaz. Aynı puan tablosu (25-18-15-12-10-8-6-4-2-1,
     sprint 8-7-6-5-4-3-2-1) canlı geçici tabloda da kullanılır ve <code>points.py</code>
     içinde tek yerde durur.
-    <p class="legal">Resmî olmayan, bağımsız bir proje. Formula 1, FIA veya Formula One Management ile ilişkili değildir. F1, FORMULA 1 ve ilgili işaretler Formula One Licensing B.V.'nin ticari markalarıdır. Veri kaynakları kendi lisanslarına tabidir (bkz. README).</p>
+    <p class="legal" data-i18n="chat.legal">Resmî olmayan, bağımsız bir proje. Formula 1, FIA veya Formula One Management ile ilişkili değildir. F1, FORMULA 1 ve ilgili işaretler Formula One Licensing B.V.'nin ticari markalarıdır. Veri kaynakları kendi lisanslarına tabidir (bkz. README).</p>
   </footer>
 </main>
 

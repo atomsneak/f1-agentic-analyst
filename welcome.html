@@ -134,23 +134,23 @@
 <header class="shell">
   <div class="logo"><span class="mark" aria-hidden="true">◔</span> <b data-i18n="logo.weekend">HAFTA SONU</b></div>
   <nav class="nav" aria-label="Yüzeyler">
-    <a href="http://127.0.0.1:8103/" data-port="8103" aria-current="page">Hafta</a>
-    <a href="http://127.0.0.1:8099/" data-port="8099">Canlı</a>
-    <a href="http://127.0.0.1:8100/" data-port="8100" title="Geçmiş seanslar: grafikler, tur tablosu, sohbet">Arşiv</a>
-    <a href="http://127.0.0.1:8101/" data-port="8101" title="Sezonun resmî sürücü ve marka sıralaması">Puan Durumu</a>
+    <a href="http://127.0.0.1:8103/" data-port="8103" data-i18n="nav.weekend" aria-current="page">Hafta</a>
+    <a href="http://127.0.0.1:8099/" data-port="8099" data-i18n="nav.live">Canlı</a>
+    <a href="http://127.0.0.1:8100/" data-port="8100" data-i18n="nav.archive" title="Geçmiş seanslar: grafikler, tur tablosu, sohbet">Arşiv</a>
+    <a href="http://127.0.0.1:8101/" data-port="8101" data-i18n="nav.standings" title="Sezonun resmî sürücü ve marka sıralaması">Puan Durumu</a>
   </nav>
   <div class="shell-end">
     <label class="pick" title="Hafta sonu seç">
-      <span>hafta sonu</span>
+      <span data-i18n="welcome.pick_label">hafta sonu</span>
       <select id="weekend"></select>
     </label>
   </div>
 </header>
 
 <div class="strip" id="strip">
-  <span>seans: <b id="nsessions">—</b></span>
+  <span><span data-i18n="welcome.sessions_lbl">seans:</span> <b id="nsessions">—</b></span>
   <span class="sep">·</span>
-  <span>kaynak: <b id="srcname">arşiv</b></span>
+  <span><span data-i18n="welcome.source_lbl">kaynak:</span> <b id="srcname" data-i18n="welcome.source_val">arşiv</b></span>
   <span class="push" id="shapebadge">—</span>
 </div>
 
@@ -166,17 +166,15 @@
 
   <div class="layout">
     <section class="card" id="wsidebar">
-      <h2>Hafta sonları <span class="hint" id="wcount"></span></h2>
+      <h2><span data-i18n="welcome.weekends">Hafta sonları</span> <span class="hint" id="wcount"></span></h2>
       <div class="body" id="wlist"><div class="empty-box">yükleniyor…</div></div>
     </section>
 
     <section>
       <div class="cards" id="cards"></div>
       <footer>
-        Bir kart açılabilir olduğunda o seansın kaydına götürür; canlı seans canlı
-        tabloya gider. <b>Kayıt yok</b> yazan bir kart, o seansın koşulmadığı
-        anlamına gelmez — yalnızca bu arşivde kaydı olmadığı anlamına gelir.
-        <p class="legal">Resmî olmayan, bağımsız bir proje. Formula 1, FIA veya Formula One Management ile ilişkili değildir. F1, FORMULA 1 ve ilgili işaretler Formula One Licensing B.V.'nin ticari markalarıdır. Veri kaynakları kendi lisanslarına tabidir (bkz. README).</p>
+        <span data-i18n="welcome.footer_lead">Bir kart açılabilir olduğunda o seansın kaydına götürür; canlı seans canlı tabloya gider. </span><b data-i18n="welcome.footer_missing">Kayıt yok</b><span data-i18n="welcome.footer_tail"> yazan bir kart, o seansın koşulmadığı anlamına gelmez — yalnızca bu arşivde kaydı olmadığı anlamına gelir.</span>
+        <p class="legal" data-i18n="chat.legal">Resmî olmayan, bağımsız bir proje. Formula 1, FIA veya Formula One Management ile ilişkili değildir. F1, FORMULA 1 ve ilgili işaretler Formula One Licensing B.V.'nin ticari markalarıdır. Veri kaynakları kendi lisanslarına tabidir (bkz. README).</p>
       </footer>
     </section>
   </div>

@@ -444,6 +444,44 @@ async function nav() {
       doc, win2, {});
     if (win2.F1.lang() !== "en") throw new Error("?lang=en çalışmadı");
   });
+
+  await t("i18n: navigator.language otomatik algılama (en-US -> EN, tr-TR -> TR)", () => {
+    const doc = {
+      readyState: "complete",
+      documentElement: { lang: "tr" },
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      getElementById: () => null,
+      addEventListener() {},
+    };
+    const mkWin = () => ({ localStorage: { getItem: () => null, setItem() {} } });
+    const wEn = mkWin();
+    new Function("location", "document", "window", "navigator", src)(
+      { pathname: "/", search: "", protocol: "http:", hostname: "127.0.0.1" },
+      doc, wEn, { language: "en-US", languages: ["en-US", "de"] });
+    if (wEn.F1.lang() !== "en") throw new Error("en-US -> en olmadı: " + wEn.F1.lang());
+    if (wEn.F1.t("standings.drivers") !== "Drivers") throw new Error("EN anahtar çevirisi yanlış");
+
+    const wTr = mkWin();
+    new Function("location", "document", "window", "navigator", src)(
+      { pathname: "/", search: "", protocol: "http:", hostname: "127.0.0.1" },
+      doc, wTr, { language: "tr-TR", languages: ["tr-TR"] });
+    if (wTr.F1.lang() !== "tr") throw new Error("tr-TR -> tr olmadı: " + wTr.F1.lang());
+
+    const wSaved = { localStorage: { getItem: (k) => (k === "f1dash.lang" ? "tr" : null), setItem() {} } };
+    new Function("location", "document", "window", "navigator", src)(
+      { pathname: "/", search: "", protocol: "http:", hostname: "127.0.0.1" },
+      doc, wSaved, { language: "en-GB", languages: ["en-GB"] });
+    if (wSaved.F1.lang() !== "tr") throw new Error("kayıtlı tercih navigator.language'ı yenmeli");
+  });
+
+  await t("F1.parseSec: 'M:SS.mmm' ve sayısal süreleri doğru çözer", () => {
+    const F1 = shellF1();
+    if (Math.abs(F1.parseSec("1:22.650") - 82.65) > 1e-6) throw new Error("M:SS.mmm yanlış: " + F1.parseSec("1:22.650"));
+    if (Math.abs(F1.parseSec("82.400") - 82.4) > 1e-6) throw new Error("SS.mmm yanlış");
+    if (Math.abs(F1.parseSec(85.1) - 85.1) > 1e-6) throw new Error("sayı yanlış");
+    if (isFinite(F1.parseSec(""))) throw new Error("boş string NaN olmalı");
+  });
 }
 
 // ------------------------------------------------------- 6. kolon sırası

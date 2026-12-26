@@ -1,12 +1,24 @@
 # F1 Agentic Analyst
 
+[![Tests](https://github.com/atomsneak/f1-agentic-analyst/actions/workflows/test.yml/badge.svg)](https://github.com/atomsneak/f1-agentic-analyst/actions/workflows/test.yml)
+[![Release](https://img.shields.io/github/v/release/atomsneak/f1-agentic-analyst?color=e10600)](https://github.com/atomsneak/f1-agentic-analyst/releases)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776ab)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-2ecc71)](LICENSE)
+
 **English** · [Türkçe](README.tr.md) · [Architecture](docs/ARCHITECTURE.md) · [Security](SECURITY.md)
 
 Local-first Formula 1 race strategy analyst — live timing capture, stint & gap analysis, championship standings, and an OpenAI-compatible AI strategist sharing **one SQLite archive**.
 
-> **UI language note:** The interface supports a built-in **TR / EN toggle** in the header (Turkish default, one-click switch or `?lang=en`). The AI assistant responds in the language of your question.
+> **UI language note:** Auto-detects **English / Turkish** from your browser language, with a one-click **TR / EN** toggle in the header (or `?lang=en|tr`). The AI assistant responds in the language of your question.
 >
 > **Your own key, on your own machine.** No provider is embedded, no telemetry is sent, and no author infrastructure is contacted. Until you configure your own AI provider via **⚙ AI** (or `F1_AI_*` env vars), the app is completely inert for AI requests. Keys stay in local `data/f1dash.db` (`0600`) and are never echoed back to the browser.
+
+### Why this exists
+
+- **Zero cloud, zero Docker, zero pandas/scipy:** Plain Python 3.10+ (`FastAPI` + stdlib `sqlite3`) and vanilla JS/SVG. Clones and runs in seconds.
+- **Deterministic math before LLM prose:** Fuel-corrected Theil-Sen tyre degradation, pit-window rejoin projections, sector colours, MED8/TREND, and provisional points are computed in Python so the model quotes numbers instead of inventing them.
+- **BYO OpenAI or keyless local Ollama:** Built-in presets for OpenAI, OpenRouter, Gemini, DeepSeek, Groq, Ollama, and LM Studio — switch active profiles in one click.
+- **Bilingual & offline-first PWA:** Auto TR/EN browser detection, installable on desktop/phone, honest offline/missing-data badges.
 
 ---
 
@@ -62,6 +74,9 @@ cd f1-agentic-analyst
 # One-command setup (uses uv if installed, otherwise python3 -m venv):
 ./run.sh setup
 
+# Try it immediately with a synthetic 5-session demo weekend (zero real data/keys):
+./run.sh demo
+
 # Recommended: start all 4 surfaces together (add --edge for optional :8102 router)
 ./run.sh all
 
@@ -105,7 +120,7 @@ Open **⚙ AI** in the Live or Archive chat header to add your provider:
 .venv/bin/python -W error::ResourceWarning -m unittest discover -s tests -p 'test_*.py'
 
 # Browser-side JS logic tests (Node built-ins only, no npm install)
-node tests/ui_test.js        # 86 checks
+node tests/ui_test.js        # 88 checks
 node tests/welcome_test.js   # 19 checks
 
 # Smoke test against a throw-away copy of a real archive DB (optional)
