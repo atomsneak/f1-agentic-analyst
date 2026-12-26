@@ -228,8 +228,10 @@ class SectorSourceUiTest(unittest.TestCase):
     """The UI must default to the source that can actually show a purple."""
 
     def test_auto_source_follows_session_state(self):
-        html = open(os.path.join(os.path.dirname(os.path.dirname(
-            os.path.abspath(__file__))), "index.html"), encoding="utf-8").read()
+        path = os.path.join(os.path.dirname(os.path.dirname(
+            os.path.abspath(__file__))), "index.html")
+        with open(path, encoding="utf-8") as f:
+            html = f.read()
         # Running -> last lap; finished -> best lap. A literal in the page is the
         # wrong place for this, so the decision lives in one function.
         self.assertIn("function sectorAuto(s)", html)
