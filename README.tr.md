@@ -5,7 +5,7 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776ab)](https://www.python.org/)
 [![Lisans: MIT](https://img.shields.io/badge/license-MIT-2ecc71)](LICENSE)
 
-[English](README.md) · **Türkçe** · [Mimari Notlar](docs/ARCHITECTURE.md) · [Güvenlik](SECURITY.md)
+[English](README.md) · **Türkçe** · [Mimari Notlar](docs/ARCHITECTURE.md) · [Güvenlik](SECURITY.md) · [Yazı](https://cetinserhat.com/blog/bulutsuz-pandassiz-f1-strateji-analisti)
 
 Local-first Formula 1 yarış strateji analisti — canlı timing yakalama, stint ve fark analizi, şampiyona puan durumu ve **tek bir SQLite arşivini** paylaşan OpenAI-uyumlu AI stratejist.
 
@@ -158,5 +158,6 @@ docs/ARCHITECTURE.md   derin mimari ve ölçüm notları (İngilizce)
 
 - **Güvenlik modeli, SSRF/CSRF kuralları ve bildirim:** [SECURITY.md](SECURITY.md)
 - **Derin mimari ve mühendislik gerekçeleri:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- **Geliştirme hikâyesi ve backtest ölçümleri:** [cetinserhat.com/blog/bulutsuz-pandassiz-f1-strateji-analisti](https://cetinserhat.com/blog/bulutsuz-pandassiz-f1-strateji-analisti)
 - **Lisans:** [MIT](LICENSE) — yalnızca kaynak kodunu kapsar.
 - **Formula 1 ile resmi bağı yoktur:** *Formula 1*, *F1* ve ilgili markalar Formula One Licensing B.V.'ye aittir. Canlı timing akışı ve üçüncü taraf API'ler kendi koşullarına tabidir; ayrıntı için [docs/ARCHITECTURE.md#license-sources-and-legal-notes](docs/ARCHITECTURE.md#license-sources-and-legal-notes).

@@ -5,7 +5,7 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776ab)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ecc71)](LICENSE)
 
-**English** · [Türkçe](README.tr.md) · [Architecture](docs/ARCHITECTURE.md) · [Security](SECURITY.md)
+**English** · [Türkçe](README.tr.md) · [Architecture](docs/ARCHITECTURE.md) · [Security](SECURITY.md) · [Build Story (TR + EN TL;DR)](https://cetinserhat.com/blog/bulutsuz-pandassiz-f1-strateji-analisti)
 
 Local-first Formula 1 race strategy analyst — live timing capture, stint & gap analysis, championship standings, and an OpenAI-compatible AI strategist sharing **one SQLite archive**.
 
@@ -158,5 +158,6 @@ docs/ARCHITECTURE.md   deep engineering & design notes
 
 - **Security model, SSRF rules, CSRF guard & vulnerability reporting:** [SECURITY.md](SECURITY.md)
 - **Deep architecture & measured rationale:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- **Build story & measured backtest notes:** [cetinserhat.com/blog/bulutsuz-pandassiz-f1-strateji-analisti](https://cetinserhat.com/blog/bulutsuz-pandassiz-f1-strateji-analisti) *(Turkish with English TL;DR)*
 - **License:** [MIT](LICENSE) — covers the source code only.
 - **Not affiliated with Formula 1:** *Formula 1*, *F1*, and related marks are trademarks of Formula One Licensing B.V. Live timing feeds and third-party APIs carry their own terms; see [docs/ARCHITECTURE.md#license-sources-and-legal-notes](docs/ARCHITECTURE.md#license-sources-and-legal-notes).
